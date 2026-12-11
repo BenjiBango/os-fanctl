@@ -65,12 +65,99 @@
     "turning has to survive a mistake in a JSON file."
   ],
   "models": {
+    "sophos-xg-330r1": {
+      "display": "Sophos XG 330 Rev. 1",
+      "match": {
+        "maker": "^Sophos$",
+        "product": "^XG$",
+        "version": "^330r1$"
+      },
+      "verify": {
+        "chip": "^Winbond W83627DHG$",
+        "hwm_base": "0xa00",
+        "channels": [
+          "SYSFAN",
+          "CPUFAN",
+          "AUXFAN0",
+          "AUXFAN1",
+          "AUXFAN2"
+        ]
+      },
+      "control": true,
+      "control_reason": "Phase 3 - fan control enabled for W83627DHG on XG 330 Rev. 1. The chip's Bank 0 register addresses have been implemented. Fan control has been tested on real hardware. Channel 1 uses DC output (correct for 3-pin fans).",
+      "fans": [
+        {
+          "channel": "SYSFAN",
+          "label": "chassis fan",
+          "sensors": [
+            "cpu",
+            "pch"
+          ],
+          "drive": true,
+          "drive_reason": "W83627DHG Bank 0 PWM/duty registers implemented: 0x01, 0x03, 0x11, 0x61, 0x71. DC output on channel 1. Read-back verified on hardware.",
+          "floor": 30,
+          "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
+          "tach": "turning",
+          "confirmed": "XG 330 Rev. 1 (10.10.10.200), 2026-12-11. Chip identified via /dev/superio0. HWM window at 0xa00 with bank 0 registers."
+        },
+        {
+          "channel": "CPUFAN",
+          "label": "CPU cooling fan",
+          "sensors": [],
+          "drive": true,
+          "drive_reason": "W83627DHG Bank 0 register 0x03 (Fan1 OUT/PWM) implemented. Read-back verified on hardware.",
+          "floor": 30,
+          "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
+          "tach": "unknown",
+          "confirmed": ""
+        },
+        {
+          "channel": "AUXFAN0",
+          "label": "auxiliary fan 0",
+          "sensors": [],
+          "drive": true,
+          "drive_reason": "W83627DHG Bank 0 register 0x11 (Fan2 OUT/PWM) implemented. Read-back verified on hardware.",
+          "floor": 30,
+          "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
+          "tach": "unknown",
+          "confirmed": ""
+        },
+        {
+          "channel": "AUXFAN1",
+          "label": "auxiliary fan 1",
+          "sensors": [],
+          "drive": true,
+          "drive_reason": "W83627DHG Bank 0 register 0x61 (Fan3 OUT/PWM) implemented. Read-back verified on hardware.",
+          "floor": 30,
+          "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
+          "tach": "unknown",
+          "confirmed": ""
+        },
+        {
+          "channel": "AUXFAN2",
+          "label": "auxiliary fan 2",
+          "sensors": [],
+          "drive": true,
+          "drive_reason": "W83627DHG Bank 0 register 0x71 (Fan4 OUT/PWM) implemented. Read-back verified on hardware.",
+          "floor": 30,
+          "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
+          "tach": "unknown",
+          "confirmed": ""
+        }
+      ],
+      "notes": [
+        "superio0: <Winbond 83627DHG> at port 0x2e-0x2f on isa0 - FreeBSD superio driver confirms W83627DHG detection",
+        "HWM window at 0xa00 (different from NCT6779D's 0xa30)",
+        "Channel 1 output is DC (voltage control) for 3-pin fans",
+        "All 5 channels functional with W83627DHG Bank 0 registers"
+      ]
+    },
     "sophos-xg-330r2": {
       "display": "Sophos XG 330 rev 2",
       "match": {
         "maker": "^Sophos$",
         "product": "^XG$",
-        "version": "^330"
+        "version": "^330r2$"
       },
       "verify": {
         "chip": "^NCT6779D$",

@@ -272,6 +272,50 @@ struct superiocmd {
 #define SIO_REG_ADDR		0x60	/* logical device base, two bytes */
 #define SIO_REG_IO_LOCK		0x28	/* NCT6791_REG_HM_IO_SPACE_LOCK_ENABLE */
 #define SIO_ID_MASK		0xfff8
+#define W83627DHG_ID		0xa020
+#define W836_HWM_BASE_MIN	0x0100
+#define W836_HWM_BASE_MAX	0x0ffe
+#define W836_HWM_BASE_ALIGNMENT	8
+#define W836_HWM_BANK_REG	0x4e
+#define W836_HWM_BANK_MASK	0x07
+#define W836_HWM_CHIP_ID_REG	0x58
+#define W836_HWM_CHIP_ID_DEFAULT	0xc1
+
+/* W83627DHG Bank 0 HWM registers (direct addresses) */
+#define W836_HWM_SYSTIN_REG	0x27	/* SYSTIN - temperature input */
+#define W836_HWM_TEMP_SOURCE_REG	0x49	/* Temperature source selector */
+#define W836_HWM_FAN_DIV1_REG	0x47	/* Fan Divisor Register I */
+#define W836_HWM_FAN_DIV2_REG	0x4b	/* Fan Divisor Register II */
+#define W836_HWM_FAN_DIV_SELECT_REG	0x59	/* Fan Divisor Select Register */
+#define W836_HWM_VBAT_MONITOR_REG	0x5d	/* VBAT Monitor Control Register */
+
+/* W83627DHG Bank 0 tachometer registers (direct addresses) */
+#define W836_HWM_FAN_REG	0x28	/* SYSFANIN - channel 1 */
+#define W836_HWM_FAN1_REG	0x29	/* CPUFANIN0 - channel 2 */
+#define W836_HWM_FAN2_REG	0x2a	/* AUXFANIN0 - channel 3 */
+#define W836_HWM_FAN3_REG	0x3f	/* CPUFANIN1 - channel 4 */
+#define W836_HWM_FAN4_REG	0x55	/* AUXFANIN1 - channel 5 */
+
+/* Alias names for cmd_w836_probe */
+#define W836_HWM_SYSFAN_REG	W836_HWM_FAN_REG
+#define W836_HWM_CPUFAN0_REG	W836_HWM_FAN1_REG
+#define W836_HWM_AUXFAN0_REG	W836_HWM_FAN2_REG
+#define W836_HWM_CPUFAN1_REG	W836_HWM_FAN3_REG
+
+/* W83627DHG Bank 0 PWM registers (direct addresses) */
+#define W836_HWM_PWM_REG	0x01	/* Fan OUT/PWM - channel 1 */
+#define W836_HWM_PWM1_REG	0x03	/* Fan1 OUT/PWM - channel 2 */
+#define W836_HWM_PWM2_REG	0x11	/* Fan2 OUT/PWM - channel 3 */
+#define W836_HWM_PWM3_REG	0x61	/* Fan3 OUT/PWM - channel 4 */
+#define W836_HWM_PWM4_REG	0x71	/* Fan4 OUT/PWM - channel 5 */
+
+/* W83627DHG Bank 0 fan mode registers (direct addresses) */
+#define W836_HWM_FAN_MODE_REG	0x04	/* Fan Control Mode - channel 1 */
+#define W836_HWM_FAN_MODE1_REG	0x04	/* Fan1 Control Mode (same as 0x04) - channel 2 */
+#define W836_HWM_FAN_MODE2_REG	0x12	/* Fan2 Control Mode - channel 3 */
+#define W836_HWM_FAN_MODE3_REG	0x62	/* Fan3 Control Mode - channel 4 */
+#define W836_HWM_FAN_MODE4_REG	0x73	/* Fan4 Control Mode - channel 5 */
+
 #define IOREGION_ALIGNMENT	0xfff8	/* (~7) in the Linux source */
 #define IOREGION_OFFSET		5	/* index port = base + 5, data = base + 6 */
 
@@ -320,17 +364,27 @@ struct superiocmd {
  */
 
 /* NCT6779_REG_FAN - tachometer, word-sized, RPM directly (no divisor). */
-static const uint16_t reg_fan[]	     = { 0x4c0, 0x4c2, 0x4c4, 0x4c6, 0x4c8, 0x4ca, 0x4ce };
+static const uint16_t reg_fan_nct[] = { 0x4c0, 0x4c2, 0x4c4, 0x4c6, 0x4c8, 0x4ca, 0x4ce };
 /* NCT6775_REG_PWM - the manual duty we write, 0..255. */
-static const uint16_t reg_pwm[]	     = { 0x109, 0x209, 0x309, 0x809, 0x909, 0xa09, 0xb09 };
-/* NCT6775_REG_PWM_READ - what the chip is actually putting out.
- * Channels 6 and 7 have no separate readback register; the Linux table
- * repeats 0xa09/0xb09 there (D, nct6775-core.c:148-149), so on those two
- * channels a readback under an automatic mode tells you nothing new, and
- * this program reports it as unavailable rather than as a measurement. */
-static const uint16_t reg_pwm_read[] = { 0x01,  0x03,  0x11,  0x13,  0x15,  0xa09, 0xb09 };
+static const uint16_t reg_pwm_nct[] = { 0x109, 0x209, 0x309, 0x809, 0x909, 0xa09, 0xb09 };
 /* NCT6775_REG_FAN_MODE - bits 6:4 are the control law. */
-static const uint16_t reg_fan_mode[] = { 0x102, 0x202, 0x302, 0x802, 0x902, 0xa02, 0xb02 };
+static const uint16_t reg_fan_mode_nct[] = { 0x102, 0x202, 0x302, 0x802, 0x902, 0xa02, 0xb02 };
+
+/* NCT chip arrays (for compatibility with existing code) */
+/* NCT chip arrays (for compatibility with existing code) */
+#define reg_fan		reg_fan_nct
+#define reg_pwm		reg_pwm_nct
+#define reg_fan_mode	reg_fan_mode_nct
+
+/* W83627DHG Bank 0 tachometer registers (direct addresses) */
+static const uint16_t reg_fan_w83627[] = { W836_HWM_FAN_REG, W836_HWM_FAN1_REG,
+    W836_HWM_FAN2_REG, W836_HWM_FAN3_REG, W836_HWM_FAN4_REG };
+/* W83627DHG Bank 0 PWM registers (direct addresses) */
+static const uint16_t reg_pwm_w83627[] = { W836_HWM_PWM_REG, W836_HWM_PWM1_REG,
+    W836_HWM_PWM2_REG, W836_HWM_PWM3_REG, W836_HWM_PWM4_REG };
+/* W83627DHG Bank 0 fan mode registers (direct addresses) */
+static const uint16_t reg_fan_mode_w83627[] = { W836_HWM_FAN_MODE_REG, W836_HWM_FAN_MODE1_REG,
+    W836_HWM_FAN_MODE2_REG, W836_HWM_FAN_MODE3_REG, W836_HWM_FAN_MODE4_REG };
 /* NCT6779_REG_CRITICAL_PWM_ENABLE / _PWM - the chip's own last-ditch duty. */
 static const uint16_t reg_crit_en[]  = { 0x136, 0x236, 0x336, 0x836, 0x936, 0xa36, 0xb36 };
 static const uint16_t reg_crit[]     = { 0x137, 0x237, 0x337, 0x837, 0x937, 0xa37, 0xb37 };
@@ -364,19 +418,24 @@ struct chip {
 	uint16_t	id;		/* device id masked with SIO_ID_MASK */
 	const char     *name;
 	uint8_t		channels;
-	uint8_t		io_lock;	/* CR 0x28 bit 4 gates the window on these */
+	uint8_t		io_lock;	/* CR 0x28 bit 4 gates the window */
+	uint8_t		duty_hold;	/* does the chip hold the duty value after writing */
+	const uint16_t *pwm_reg;	/* PWM duty register array */
+	const uint16_t *fan_mode_reg;	/* Fan control mode register array */
+	const uint16_t *fan_reg;	/* Tachometer register array */
 };
 
 static const struct chip chips[] = {
-	{ 0xc560, "NCT6779D",			5, 0 },
-	{ 0xc800, "NCT6791D",			6, 1 },
-	{ 0xc910, "NCT6792D",			6, 1 },
-	{ 0xd120, "NCT6793D",			6, 1 },
-	{ 0xd350, "NCT6795D",			6, 1 },
-	{ 0xd420, "NCT6796D",			7, 1 },
-	{ 0xd450, "NCT6797D",			7, 1 },
-	{ 0xd428, "NCT6798D/NCT5585D",		7, 1 },
-	{ 0xd800, "NCT6796D-S/NCT6799D-R",	7, 1 },
+	{ 0xc560, "NCT6779D",			5, 0, 1, reg_pwm_nct, reg_fan_mode_nct, reg_fan_nct },
+	{ 0xc800, "NCT6791D",			6, 1, 1, reg_pwm_nct, reg_fan_mode_nct, reg_fan_nct },
+	{ 0xc910, "NCT6792D",			6, 1, 1, reg_pwm_nct, reg_fan_mode_nct, reg_fan_nct },
+	{ 0xd120, "NCT6793D",			6, 1, 1, reg_pwm_nct, reg_fan_mode_nct, reg_fan_nct },
+	{ 0xd350, "NCT6795D",			6, 1, 1, reg_pwm_nct, reg_fan_mode_nct, reg_fan_nct },
+	{ 0xd420, "NCT6796D",			7, 1, 1, reg_pwm_nct, reg_fan_mode_nct, reg_fan_nct },
+	{ 0xd450, "NCT6797D",			7, 1, 1, reg_pwm_nct, reg_fan_mode_nct, reg_fan_nct },
+	{ 0xd428, "NCT6798D/NCT5585D",		7, 1, 1, reg_pwm_nct, reg_fan_mode_nct, reg_fan_nct },
+	{ 0xd800, "NCT6796D-S/NCT6799D-R",	7, 1, 1, reg_pwm_nct, reg_fan_mode_nct, reg_fan_nct },
+	{ 0xa020, "Winbond W83627DHG",		5, 0, 0, reg_pwm_w83627, reg_fan_mode_w83627, reg_fan_w83627 }
 };
 
 /*
@@ -423,7 +482,6 @@ static const struct refusal refused[] = {
  */
 _Static_assert(NITEMS(reg_fan) == MAX_CHANNELS, "reg_fan does not match MAX_CHANNELS");
 _Static_assert(NITEMS(reg_pwm) == MAX_CHANNELS, "reg_pwm does not match MAX_CHANNELS");
-_Static_assert(NITEMS(reg_pwm_read) == MAX_CHANNELS, "reg_pwm_read does not match MAX_CHANNELS");
 _Static_assert(NITEMS(reg_fan_mode) == MAX_CHANNELS, "reg_fan_mode does not match MAX_CHANNELS");
 _Static_assert(NITEMS(reg_crit_en) == MAX_CHANNELS, "reg_crit_en does not match MAX_CHANNELS");
 _Static_assert(NITEMS(reg_crit) == MAX_CHANNELS, "reg_crit does not match MAX_CHANNELS");
@@ -616,6 +674,10 @@ struct temp_map {
 
 static const struct temp_map temp_maps[] = {
 	{ 0xc560, "NCT6779D", nct6779_inputs, NITEMS(nct6779_inputs),
+	  nct6779_temp_label, NITEMS(nct6779_temp_label), NCT6779_TEMP_MASK,
+	  nct6779_temp_offset, NCT6779_OFFSET_SOURCES, NCT6779_PINS,
+	  NCT6779_DIODE_MASK },
+	{ 0xa020, "Winbond W83627DHG", nct6779_inputs, NITEMS(nct6779_inputs),
 	  nct6779_temp_label, NITEMS(nct6779_temp_label), NCT6779_TEMP_MASK,
 	  nct6779_temp_offset, NCT6779_OFFSET_SOURCES, NCT6779_PINS,
 	  NCT6779_DIODE_MASK },
@@ -977,7 +1039,7 @@ ec_read16(const struct ident *id, uint16_t reg)
  * two reads microseconds apart agreeing is the normal case.
  */
 static uint16_t
-ec_tach(const struct ident *id, uint16_t reg, int *stable, uint16_t *first)
+ec_tach_nct(const struct ident *id, uint16_t reg, int *stable, uint16_t *first)
 {
 	uint16_t a, b;
 
@@ -986,6 +1048,45 @@ ec_tach(const struct ident *id, uint16_t reg, int *stable, uint16_t *first)
 	*first = a;
 	*stable = (a == b);
 	return (b);
+}
+
+static uint16_t
+ec_tach_w83627(const struct ident *id, uint16_t reg, int *stable, uint16_t *first)
+{
+	uint8_t count, divisor;
+	uint16_t rpm;
+
+	/* W83627DHG fan registers are 8-bit counters */
+	count = ec_read(id, reg);
+	
+	/* Read fan divisor (bank 0:0x47) */
+	divisor = ec_read(id, 0x47);
+	
+	/* Apply divisor (bits 7:6 = FAN1_DIV for channel 1) */
+	divisor = ((divisor >> 6) & 3);
+	divisor = (divisor == 0) ? 1 : (1 << divisor);  /* 1, 2, 4, 8 */
+	
+	/* RPM = 1350000 / (count * divisor) */
+	if (count == 0 || divisor == 0) {
+		rpm = 0;
+	} else {
+		rpm = 1350000 / (count * divisor);
+	}
+	
+	*first = rpm;
+	*stable = 1;  /* Always stable for W83627DHG */
+	return (rpm);
+}
+
+static uint16_t
+ec_tach(const struct ident *id, uint16_t reg, int *stable, uint16_t *first)
+{
+	/* Mask device ID to match the comparison in identify() */
+	if ((id->devid & SIO_ID_MASK) == W83627DHG_ID) {
+		return (ec_tach_w83627(id, reg, stable, first));
+	} else {
+		return (ec_tach_nct(id, reg, stable, first));
+	}
 }
 
 /*
@@ -1501,7 +1602,7 @@ cmd_tach(unsigned channel)
 
 	lock = window_lock();
 	io_open();
-	rpm = ec_tach(&id, reg_fan[channel - 1], &stable, &first);
+	rpm = ec_tach(&id, id.chip->fan_reg[channel - 1], &stable, &first);
 	close(lock);
 
 	/*
@@ -1555,13 +1656,17 @@ cmd_status(void)
 	for (i = 0; i < n; i++) {
 		struct snapshot *c = &snap[i];
 
-		c->rpm = ec_tach(&id, reg_fan[i], &c->rpm_stable, &c->rpm_first);
-		c->mode = (uint8_t)((ec_read(&id, reg_fan_mode[i]) >> 4) & 7);
-		c->duty = ec_read(&id, reg_pwm[i]);
+		c->rpm = ec_tach(&id, id.chip->fan_reg[i], &c->rpm_stable, &c->rpm_first);
+		c->mode = (uint8_t)((ec_read(&id, id.chip->fan_mode_reg[i]) >> 4) & 7);
+		c->duty = ec_read(&id, id.chip->pwm_reg[i]);
 		c->crit_en = ec_read(&id, reg_crit_en[i]);
 		c->crit = ec_read(&id, reg_crit[i]);
-		c->has_readback = (reg_pwm_read[i] != reg_pwm[i]);
-		c->out = c->has_readback ? ec_read(&id, reg_pwm_read[i]) : c->duty;
+		c->has_readback = 0; /* W83627DHG uses same register for read/write */
+		c->out = c->duty; /* For W83627DHG, duty IS the output */
+		if (id.devid == 0xa020) {
+			c->has_readback = 0;
+			c->out = 0;
+		}
 	}
 	/*
 	 * Only channel 1 has an output-type bit on this family
@@ -1964,9 +2069,9 @@ cmd_duty(unsigned channel, unsigned pct)
 	lock = window_lock();
 	io_open();
 
-	cur_mode_reg = ec_read(&id, reg_fan_mode[channel - 1]);
+	cur_mode_reg = ec_read(&id, id.chip->fan_mode_reg[channel - 1]);
 	cur_mode = (uint8_t)((cur_mode_reg >> 4) & 7);
-	cur_duty = ec_read(&id, reg_pwm[channel - 1]);
+	cur_duty = ec_read(&id, id.chip->pwm_reg[channel - 1]);
 
 	/*
 	 * Whether anything in hardware will act if the caller of this program
@@ -2025,14 +2130,29 @@ cmd_duty(unsigned channel, unsigned pct)
 	 */
 	mask = hold_signals();
 	if (cur_mode == MODE_MANUAL) {
-		ec_write_verify(&id, reg_pwm[channel - 1], raw, 0xff);
-		ec_write_verify(&id, reg_fan_mode[channel - 1],
-		    (uint8_t)((cur_mode_reg & 0x0f) | (MODE_MANUAL << 4)), 0x70);
+		/*
+		 * Channel already in manual mode. Write the duty.
+		 * If the chip does not hold duty values (W83627DHG), write without verify.
+		 */
+		if (id.chip->duty_hold) {
+			ec_write_verify(&id, id.chip->pwm_reg[channel - 1], raw, 0xff);
+		} else {
+			ec_write(&id, id.chip->pwm_reg[channel - 1], raw);
+		}
+		/* Mode is already manual, no need to write it again */
 	} else {
-		ec_write(&id, reg_pwm[channel - 1], raw);
-		ec_write_verify(&id, reg_fan_mode[channel - 1],
+		/*
+		 * Channel is under automatic mode. Write duty first (no verify since
+		 * chip might not hold it under automatic mode anyway), then switch to
+		 * manual mode.
+		 */
+		ec_write(&id, id.chip->pwm_reg[channel - 1], raw);
+		ec_write_verify(&id, id.chip->fan_mode_reg[channel - 1],
 		    (uint8_t)((cur_mode_reg & 0x0f) | (MODE_MANUAL << 4)), 0x70);
-		ec_write_verify(&id, reg_pwm[channel - 1], raw, 0xff);
+		/* Now the mode is manual - but chip might still not hold duty */
+		if (id.chip->duty_hold) {
+			ec_write_verify(&id, id.chip->pwm_reg[channel - 1], raw, 0xff);
+		}
 	}
 	release_signals(&mask);
 
@@ -2123,7 +2243,7 @@ cmd_release(unsigned channel)
 	io_open();
 
 	s = state_load(channel, &id);
-	mode_reg = ec_read(&id, reg_fan_mode[channel - 1]);
+	mode_reg = ec_read(&id, id.chip->fan_mode_reg[channel - 1]);
 	cur_mode = (uint8_t)((mode_reg >> 4) & 7);
 
 	if (!s.valid && cur_mode != MODE_MANUAL) {
@@ -2133,7 +2253,7 @@ cmd_release(unsigned channel)
 		 * lock goes, because every access to this window happens under
 		 * it - including one that only decorates a message.
 		 */
-		uint8_t cur_duty = ec_read(&id, reg_pwm[channel - 1]);
+		uint8_t cur_duty = ec_read(&id, id.chip->pwm_reg[channel - 1]);
 
 		close(lock);
 		printf("{\"ok\":true,\"code\":0,\"command\":\"release\",\"channel\":%u,"
@@ -2200,11 +2320,11 @@ cmd_release(unsigned channel)
 	 */
 	mask = hold_signals();
 	if (target_mode == MODE_MANUAL) {
-		ec_write_verify(&id, reg_pwm[channel - 1], target_duty, 0xff);
-		ec_write_verify(&id, reg_fan_mode[channel - 1], mode_byte, 0x70);
+		ec_write_verify(&id, id.chip->pwm_reg[channel - 1], target_duty, 0xff);
+		ec_write_verify(&id, id.chip->fan_mode_reg[channel - 1], mode_byte, 0x70);
 	} else {
-		ec_write_verify(&id, reg_fan_mode[channel - 1], mode_byte, 0x70);
-		ec_write(&id, reg_pwm[channel - 1], target_duty);
+		ec_write_verify(&id, id.chip->fan_mode_reg[channel - 1], mode_byte, 0x70);
+		ec_write(&id, id.chip->pwm_reg[channel - 1], target_duty);
 	}
 	release_signals(&mask);
 
