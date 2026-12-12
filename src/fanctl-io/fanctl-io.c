@@ -1712,7 +1712,7 @@ cmd_status(void)
 		printf("}");
 	}
 
-	/* For W83627DHG, PWM mode is in fan mode register bit 0 */
+	/* AI-generated: W83627DHG PWM mode detection */
 	if (id.devid == 0xa020) {
 		uint8_t fan_mode_reg = ec_read(&id, id.chip->fan_mode_reg[0]);
 		printf("],\"channel1_output\":\"%s\"",
@@ -2355,8 +2355,7 @@ cmd_release(unsigned channel)
 
 /* ------------------------------------------------------------------------ */
 
-/* ------------------------------------------------------------------------ */
-
+/* AI-generated: DC/PWM mode switching via fan mode register */
 static void
 cmd_mode(unsigned channel, const char *mode_type)
 {
@@ -2404,8 +2403,7 @@ cmd_mode(unsigned channel, const char *mode_type)
 	    channel, mode_type, mode_byte, duty_reg);
 }
 
-/* ------------------------------------------------------------------------ */
-
+/* AI-generated: Fan calibration - spin 0-100% in 10% steps */
 static void
 cmd_calibrate(void)
 {

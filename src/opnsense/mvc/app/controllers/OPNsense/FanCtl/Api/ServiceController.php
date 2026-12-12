@@ -220,6 +220,7 @@ class ServiceController extends ApiMutableServiceControllerBase
     }
 
     /**
+     * AI-generated: Calibration API endpoint.
      * The fanctl-io tool handles calibration via its own calibrate command.
      * This API endpoint is a placeholder for the UI to trigger it.
      */

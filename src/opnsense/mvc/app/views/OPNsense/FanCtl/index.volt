@@ -1302,6 +1302,7 @@
                     .append($('<i class="fa fa-fw fa-flask"/>'))
                     .append(' ')
                     .append($('<span/>').text("{{ lang._('Measure the floor at this duty') }}")));
+                /* AI-generated: Calibration button for fan channel */
                 $controls.append($('<button type="button" class="btn btn-info fc-calibrate"/>')
                     .attr('data-channel', name)
                     .append($('<i class="fa fa-fw fa-tachometer"/>'))
@@ -2350,6 +2351,7 @@
             });
         });
 
+        /* AI-generated: Calibration button click handler */
         $('#workbench-body').on('click', '.fc-calibrate', function () {
             const channel = $(this).attr('data-channel');
             /* Calibrate spins this channel up from 0-100% and saves the data */
