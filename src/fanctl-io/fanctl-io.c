@@ -2328,11 +2328,21 @@ cmd_release(unsigned channel)
 	 */
 	mask = hold_signals();
 	if (target_mode == MODE_MANUAL) {
-		ec_write_verify(&id, id.chip->pwm_reg[channel - 1], target_duty, 0xff);
+		/* W83627DHG doesn't hold duty values, skip verify */
+		if (id.chip->duty_hold) {
+			ec_write_verify(&id, id.chip->pwm_reg[channel - 1], target_duty, 0xff);
+		} else {
+			ec_write(&id, id.chip->pwm_reg[channel - 1], target_duty);
+		}
 		ec_write_verify(&id, id.chip->fan_mode_reg[channel - 1], mode_byte, 0x70);
 	} else {
 		ec_write_verify(&id, id.chip->fan_mode_reg[channel - 1], mode_byte, 0x70);
-		ec_write(&id, id.chip->pwm_reg[channel - 1], target_duty);
+		/* W83627DHG doesn't hold duty values, skip verify */
+		if (id.chip->duty_hold) {
+			ec_write_verify(&id, id.chip->pwm_reg[channel - 1], target_duty, 0xff);
+		} else {
+			ec_write(&id, id.chip->pwm_reg[channel - 1], target_duty);
+		}
 	}
 	release_signals(&mask);
 
