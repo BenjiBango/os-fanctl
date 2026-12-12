@@ -1219,7 +1219,7 @@ static const char *
 mode_name(uint8_t nibble, uint8_t duty)
 {
 	switch (nibble) {
-	case 0:	return (duty == 255 ? "off" : "manual");
+	case 0:	return (duty == 0 ? "off" : "manual");
 	case 1:	return ("thermal-cruise");
 	case 2:	return ("speed-cruise");
 	case 3:	return ("smartfan-iii");
