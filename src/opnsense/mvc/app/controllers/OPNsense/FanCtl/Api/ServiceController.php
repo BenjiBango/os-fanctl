@@ -220,6 +220,11 @@ class ServiceController extends ApiMutableServiceControllerBase
     }
 
     /**
+     * The fanctl-io tool handles calibration via its own calibrate command.
+     * This API endpoint is a placeholder for the UI to trigger it.
+     */
+
+    /**
      * The shape of a set or a test request. Only the shape: whether it is allowed is the script's
      * to decide, with the hardware in front of it.
      */

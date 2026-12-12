@@ -1302,6 +1302,11 @@
                     .append($('<i class="fa fa-fw fa-flask"/>'))
                     .append(' ')
                     .append($('<span/>').text("{{ lang._('Measure the floor at this duty') }}")));
+                $controls.append($('<button type="button" class="btn btn-info fc-calibrate"/>')
+                    .attr('data-channel', name)
+                    .append($('<i class="fa fa-fw fa-tachometer"/>'))
+                    .append(' ')
+                    .append($('<span/>').text("{{ lang._('Calibrate this channel') }}")));
                 $panel.append($controls);
 
                 $panel.append(help_note(
@@ -2340,6 +2345,40 @@
                     if (yes) {
                         hold_request('test', channel, duty, "{{ lang._('Floor measurement') }}",
                             "{{ lang._('The fan kept turning at this duty. The floor is now one step above it.') }}");
+                    }
+                }
+            });
+        });
+
+        $('#workbench-body').on('click', '.fc-calibrate', function () {
+            const channel = $(this).attr('data-channel');
+            /* Calibrate spins this channel up from 0-100% and saves the data */
+            BootstrapDialog.confirm({
+                title: "{{ lang._('Calibrate this channel') }}",
+                message: "{{ lang._('This will spin channel {channel} from 0% to 100% in 10% steps. The calibration data will be saved to /var/db/fanctl/calibration.yaml. The fan will be left at 100% duty after calibration.') }}"
+                    .replace('{channel}', String(channel)),
+                type: BootstrapDialog.TYPE_INFO,
+                closable: true,
+                btnCancelLabel: "{{ lang._('Cancel') }}",
+                btnOKLabel: "{{ lang._('Calibrate') }}",
+                btnOKClass: 'btn-info',
+                callback: function (yes) {
+                    if (yes) {
+                        $('#OPNsenseStdWaitDialog').modal('show');
+                        // Call fanctl-io calibrate command directly
+                        $.post('/api/fanctl/service/run', {command: 'calibrate', channel: channel}, function (data) {
+                            $('#OPNsenseStdWaitDialog').modal('hide');
+                            const ok = data && data.status === 'ok';
+                            let text = ok ? "{{ lang._('Calibration complete.') }}" : "{{ lang._('Calibration failed.') }}";
+                            if (ok && data.calibration_file) {
+                                text += ' ' + "{{ lang._('Data saved to {file}').replace('{file}', data.calibration_file) }}";
+                            }
+                            show_message(
+                                ok ? BootstrapDialog.TYPE_SUCCESS : BootstrapDialog.TYPE_WARNING,
+                                "{{ lang._('Calibration') }}", text + failure_text(data)
+                            );
+                            reload_state();
+                        });
                     }
                 }
             });
