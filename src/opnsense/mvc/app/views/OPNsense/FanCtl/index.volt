@@ -2356,9 +2356,8 @@
             const channel = $(this).attr('data-channel');
             /* Calibrate spins this channel up from 0-100% and saves the data */
             BootstrapDialog.confirm({
-                title: "{{ lang._('Calibrate this channel') }}",
-                message: "{{ lang._('This will spin channel {channel} from 0% to 100% in 10% steps. The calibration data will be saved to /var/db/fanctl/calibration.yaml. The fan will be left at 100% duty after calibration.') }}"
-                    .replace('{channel}', String(channel)),
+                title: "Calibrate this channel",
+                message: "This will spin channel " + String(channel) + " from 0% to 100% in 10% steps. The calibration data will be saved to /var/db/fanctl/calibration.yaml. The fan will be left at 100% duty after calibration.",
                 type: BootstrapDialog.TYPE_INFO,
                 closable: true,
                 btnCancelLabel: "{{ lang._('Cancel') }}",
@@ -2371,13 +2370,13 @@
                         $.post('/api/fanctl/service/run', {command: 'calibrate', channel: channel}, function (data) {
                             $('#OPNsenseStdWaitDialog').modal('hide');
                             const ok = data && data.status === 'ok';
-                            let text = ok ? "{{ lang._('Calibration complete.') }}" : "{{ lang._('Calibration failed.') }}";
+                            let text = ok ? "Calibration complete." : "Calibration failed.";
                             if (ok && data.calibration_file) {
-                                text += ' ' + "{{ lang._('Data saved to {file}').replace('{file}', data.calibration_file) }}";
+                                text += ' Data saved to ' + data.calibration_file;
                             }
                             show_message(
                                 ok ? BootstrapDialog.TYPE_SUCCESS : BootstrapDialog.TYPE_WARNING,
-                                "{{ lang._('Calibration') }}", text + failure_text(data)
+                                "Calibration", text + failure_text(data)
                             );
                             reload_state();
                         });
