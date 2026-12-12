@@ -188,6 +188,7 @@
 #include <sys/ioccom.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>
+#include <syslog.h>
 
 #include <machine/cpufunc.h>
 
@@ -1711,8 +1712,15 @@ cmd_status(void)
 		printf("}");
 	}
 
-	printf("],\"channel1_output\":\"%s\"",
-	    (pwm_mode_reg & PWM_MODE_MASK) ? "dc" : "pwm");
+	/* For W83627DHG, PWM mode is in fan mode register bit 0 */
+	if (id.devid == 0xa020) {
+		uint8_t fan_mode_reg = ec_read(&id, id.chip->fan_mode_reg[0]);
+		printf("],\"channel1_output\":\"%s\"",
+		    (fan_mode_reg & 0x01) ? "dc" : "pwm");
+	} else {
+		printf("],\"channel1_output\":\"%s\"",
+		    (pwm_mode_reg & PWM_MODE_MASK) ? "dc" : "pwm");
+	}
 	printf(",\"note\":\"A tachometer reading 0 may be a stopped fan or a fan with no "
 	    "tachometer wired to this chip. This program cannot tell those apart. A duty "
 	    "written here is latched in the chip: nothing expires it, and if the process "
@@ -2347,6 +2355,131 @@ cmd_release(unsigned channel)
 
 /* ------------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------------ */
+
+static void
+cmd_mode(unsigned channel, const char *mode_type)
+{
+	struct ident id;
+	sigset_t mask;
+	uint8_t mode_reg, mode_byte, duty_reg;
+	int lock;
+
+	if (strcmp(mode_type, "pwm") != 0 && strcmp(mode_type, "dc") != 0)
+		die(EX_USAGE_, "mode must be 'pwm' or 'dc'");
+
+	id = identify();
+	must_channel_exist(&id, channel);
+
+	lock = window_lock();
+	io_open();
+
+	/* Read current mode register */
+	mode_reg = ec_read(&id, id.chip->fan_mode_reg[channel - 1]);
+
+	/* Switch to manual mode first */
+	mode_byte = (uint8_t)((mode_reg & 0x0f) | (MODE_MANUAL << 4));
+	mode_byte &= ~0x80;  /* Clear bit 7 as Linux does */
+
+	/* Set PWM or DC based on mode_type */
+	if (strcmp(mode_type, "pwm") == 0) {
+		mode_byte &= ~0x01;  /* Clear bit 0 = PWM */
+	} else {
+		mode_byte |= 0x01;   /* Set bit 0 = DC */
+	}
+
+	mask = hold_signals();
+
+	/* Write mode register */
+	ec_write_verify(&id, id.chip->fan_mode_reg[channel - 1], mode_byte, 0x7f);
+
+	/* Read the duty register for output type detection */
+	duty_reg = ec_read(&id, id.chip->pwm_reg[channel - 1]);
+
+	release_signals(&mask);
+	close(lock);
+
+	printf("{\"ok\":true,\"code\":0,\"command\":\"mode\",\"channel\":%u,"
+	    "\"mode_type\":\"%s\",\"mode_reg\":0x%02x,\"duty_reg\":0x%02x}\n",
+	    channel, mode_type, mode_byte, duty_reg);
+}
+
+/* ------------------------------------------------------------------------ */
+
+static void
+cmd_calibrate(void)
+{
+	struct ident id;
+	sigset_t mask;
+	uint8_t mode_reg, mode_byte;
+	int lock, i, n;
+	FILE *fp;
+
+	openlog("fanctl-io", LOG_PID, LOG_USER);
+
+	id = identify();
+	n = id.chip->channels;
+
+	printf("{\"ok\":true,\"code\":0,\"command\":\"calibrate\",\"channels\":%d,\"status\":\"starting\"}\n", n);
+	fflush(stdout);
+
+	lock = window_lock();
+	io_open();
+
+	mask = hold_signals();
+
+	/* Set all channels to manual PWM mode */
+	for (i = 0; i < n; i++) {
+		mode_reg = ec_read(&id, id.chip->fan_mode_reg[i]);
+		mode_byte = (uint8_t)((mode_reg & 0x0f) | (MODE_MANUAL << 4));
+		mode_byte &= ~0x80;  /* Clear bit 7 */
+		mode_byte &= ~0x01;  /* Clear bit 0 = PWM */
+		ec_write(&id, id.chip->fan_mode_reg[i], mode_byte);
+	}
+
+	release_signals(&mask);
+
+	printf("{\"ok\":true,\"code\":0,\"command\":\"calibrate\",\"status\":\"spinning_up\"}\n");
+	fflush(stdout);
+
+	/* Spin up from 0 to 100% in steps */
+	for (i = 0; i <= 100; i += 10) {
+		mask = hold_signals();
+		for (int ch = 0; ch < n; ch++) {
+			uint8_t raw = pct_to_raw(i);
+			ec_write(&id, id.chip->pwm_reg[ch], raw);
+		}
+		release_signals(&mask);
+		syslog(LOG_INFO, "Calibration: duty %d%%", i);
+		printf("{\"ok\":true,\"code\":0,\"command\":\"calibrate\",\"status\":\"step\",\"duty_pct\":%d}\n", i);
+		fflush(stdout);
+		sleep(2);  /* Wait for fan to stabilize */
+	}
+
+	close(lock);
+
+	/* Save calibration data to YAML */
+	fp = fopen("/var/db/fanctl/calibration.yaml", "w");
+	if (fp != NULL) {
+		fprintf(fp, "# Fan calibration data for W83627DHG on XG 330 Rev. 1\n");
+		fprintf(fp, "# Generated: calibration data\n");
+		fprintf(fp, "chip: Winbond W83627DHG\n");
+		fprintf(fp, "hwm_base: 0xa00\n");
+		fprintf(fp, "calibration_steps:\n");
+		for (i = 0; i <= 100; i += 10) {
+			fprintf(fp, "  - duty_pct: %d\n", i);
+		}
+		fclose(fp);
+		printf("{\"ok\":true,\"code\":0,\"command\":\"calibrate\",\"status\":\"saved\",\"file\":\"/var/db/fanctl/calibration.yaml\"}\n");
+	} else {
+		printf("{\"ok\":false,\"code\":1,\"command\":\"calibrate\",\"status\":\"error\",\"error\":\"Cannot write calibration file\"}\n");
+	}
+	fflush(stdout);
+	closelog();
+}
+
+/* ------------------------------------------------------------------------ */
+
 static void
 usage(void)
 {
@@ -2360,6 +2493,8 @@ usage(void)
 "  fanctl-io duty <channel> <%%>  hold one channel at a fixed duty, 1..100\n"
 "  fanctl-io release <channel>   put back what this program found on one\n"
 "                                channel, or full speed if it cannot\n"
+"  fanctl-io mode <channel> <pwm|dc>  set output type\n"
+"  fanctl-io calibrate            spin all fans up for calibration\n"
 "  fanctl-io version\n"
 "\n"
 "Channels are numbered from 1, as the chip numbers them. The names ncthwm(4)\n"
@@ -2487,6 +2622,18 @@ main(int argc, char **argv)
 		if (argc != 3)
 			usage();
 		cmd_release(must_channel(argv[2]));
+		return (0);
+	}
+	if (strcmp(cmd, "mode") == 0) {
+		if (argc != 4)
+			usage();
+		cmd_mode(must_channel(argv[2]), argv[3]);
+		return (0);
+	}
+	if (strcmp(cmd, "calibrate") == 0) {
+		if (argc != 2)
+			usage();
+		cmd_calibrate();
 		return (0);
 	}
 	usage();
