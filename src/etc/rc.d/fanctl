@@ -315,6 +315,14 @@ fanctl_prestart()
 		return 1
 	fi
 
+	# Load superio kernel module if not already loaded
+	if ! kldstat -q -n superio; then
+		kldload superio 2>/dev/null || {
+			warn "${name}: failed to load superio kernel module"
+			return 1
+		}
+	fi
+
 	# 0755 on the run directory like the rest of /var/run; 0750 on the log, because
 	# what the controller logs is what it did to the fans and what the chip answered,
 	# which is diagnostic detail about the hardware. These are the same modes
