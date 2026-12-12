@@ -6,7 +6,7 @@
 # text; removing them infringes the author's copyright.
 
 # PROVIDE: fanctl
-# REQUIRE: LOGIN
+# REQUIRE: LOGIN superio
 # KEYWORD: shutdown
 
 #
