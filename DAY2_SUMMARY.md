@@ -1,7 +1,7 @@
 # Day 2 Summary - DC/PWM Switching & Calibration
 
 **Date:** 2026-12-12  
-**Device:** Sophos XG 330 Rev. 1 (10.10.10.200)
+**Device:** Sophos XG 330 Rev. 1
 
 ---
 
@@ -95,7 +95,7 @@ cat /var/db/fanctl/calibration.yaml
 ```
 
 ### Web UI
-1. Access the FanCtl page at https://10.10.10.200
+1. Access the FanCtl page on your appliance
 2. Go to the Hardware tab
 3. Click the "Calibrate this channel" button
 4. The calibration will run and save data to `/var/db/fanctl/calibration.yaml`

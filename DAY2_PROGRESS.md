@@ -1,7 +1,7 @@
 # Day 2 Progress - DC/PWM Switching & Calibration
 
 **Date:** 2026-12-12  
-**Device:** Sophos XG 330 Rev. 1 (10.10.10.200)
+**Device:** Sophos XG 330 Rev. 1
 
 ---
 

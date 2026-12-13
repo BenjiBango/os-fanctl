@@ -1,7 +1,7 @@
 # W83627DHG Implementation Complete
 
 **Date:** 2026-12-11  
-**Target:** Sophos XG 330 Rev. 1 (10.10.10.200)  
+**Target:** Sophos XG 330 Rev. 1
 **Branch:** feature/w83627dhg-control
 
 ---
@@ -100,7 +100,7 @@
 ## Next Steps for Tomorrow
 
 1. **Verify Web UI Integration**
-   - Access web UI at https://10.10.10.200
+   - Access the web UI on your appliance
    - Check Fan Control page displays correct values
    - Test PWM control from web interface
 
