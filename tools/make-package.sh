@@ -132,7 +132,7 @@ done
 PKGNAME=os-${PLUGIN_NAME}
 ORIGIN=opnsense/${PKGNAME}
 PREFIX=/usr/local
-: "${PLUGIN_WWW:=https://github.com/AbdelmonemAwad/${PKGNAME}}"
+: "${PLUGIN_WWW:=https://github.com/BenjiBango/${PKGNAME}}"
 
 # The category. In the OPNsense plugins tree it is the directory the plugin sits in -
 # net/vnstat becomes categories ["net"], sysutils/smart becomes ["sysutils"] - so until

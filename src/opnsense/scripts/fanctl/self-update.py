@@ -66,7 +66,7 @@ import urllib.error
 import urllib.request
 
 NAME = 'os-fanctl'
-REPO = 'AbdelmonemAwad/os-fanctl'
+REPO = 'BenjiBango/os-fanctl'
 INSTALLER = 'install/install.sh'
 SHARE = '/usr/local/share/os-fanctl'
 # GitHub: its releases' files; its git endpoint's list of references, the one `git ls-remote` reads;

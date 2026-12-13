@@ -201,10 +201,12 @@ import errno
 import fcntl
 import json
 import os
+import select
 import signal
 import statistics
 import subprocess
 import sys
+import syslog
 import time
 
 import probe
@@ -451,11 +453,13 @@ class Deadman(object):
     the child would "fix" a leak that is a safety property.
     """
 
-    def __init__(self, helper, channel, seconds):
+    def __init__(self, helper, channel, seconds, watch_parent=False):
         self.helper = helper
         self.channel = int(channel)
         self.seconds = float(seconds)
         self.pid = None
+        self.fired = False
+        self.parent_pid = os.getpid() if watch_parent else None
         self.path = os.path.join(RUN_DIR, 'deadman.%d.pid' % self.channel)
 
     def arm(self):
@@ -465,10 +469,27 @@ class Deadman(object):
         sys.stdout.flush()
         sys.stderr.flush()
 
-        pid = os.fork()
+        read_fd, write_fd = os.pipe()
+        try:
+            pid = os.fork()
+        except OSError:
+            os.close(read_fd)
+            os.close(write_fd)
+            raise
         if pid == 0:
-            self._be_the_deadman()                      # never returns
+            os.close(read_fd)
+            self._be_the_deadman(write_fd)              # never returns
+        os.close(write_fd)
         self.pid = pid
+        try:
+            ready, _, _ = select.select([read_fd], [], [], 5)
+            if not ready or os.read(read_fd, 1) != b'1':
+                raise OSError('the restore watchdog did not become ready')
+        except OSError:
+            self.disarm()
+            raise
+        finally:
+            os.close(read_fd)
         try:
             with open(self.path, 'w') as handle:
                 handle.write('%d' % pid)
@@ -478,7 +499,7 @@ class Deadman(object):
             pass
         return pid
 
-    def _be_the_deadman(self):
+    def _be_the_deadman(self, ready_fd):
         """The child. Ends in os._exit, never in a return or an exception."""
         try:
             os.setsid()
@@ -488,13 +509,18 @@ class Deadman(object):
             devnull = os.open(os.devnull, os.O_RDWR)
             for stream in (0, 1, 2):
                 os.dup2(devnull, stream)
+            os.close(devnull)
+            os.write(ready_fd, b'1')
+            os.close(ready_fd)
 
-            deadline = time.monotonic() + self.seconds
+            started = time.monotonic()
+            deadline = started + self.seconds
             while True:
                 left = deadline - time.monotonic()
-                if left <= 0:
+                if left <= 0 or (self.parent_pid is not None
+                                 and os.getppid() != self.parent_pid):
                     break
-                time.sleep(min(1.0, left))
+                time.sleep(min(0.5 if self.parent_pid is not None else 1.0, left))
 
             outcome = []
             for attempt in range(3):
@@ -509,16 +535,21 @@ class Deadman(object):
                     outcome.append({'attempt': attempt + 1, 'error': str(failure)})
                 time.sleep(2.0)
 
+            succeeded = bool(outcome and outcome[-1].get('exit') == 0)
+            detail = ('the restore watchdog on channel %d fired; the helper %s.'
+                      % (self.channel, 'reported a successful release' if succeeded
+                         else 'could not release the channel'))
+            if not succeeded:
+                syslog.syslog(syslog.LOG_CRIT, detail)
             try:
                 _write_json(DEADMAN_LOG, {
                     'at': time.time(), 'channel': self.channel, 'fired': True,
-                    'after_seconds': self.seconds, 'attempts': outcome,
-                    'detail': ('the response test on channel %d did not disarm its deadman, '
-                               'so the deadman handed the channel back. Either the test was '
-                               'killed or it took longer than it was allowed.' % self.channel),
+                    'after_seconds': time.monotonic() - started, 'attempts': outcome,
+                    'detail': detail,
                 })
-            except Exception:                           # noqa: BLE001
-                pass
+            except Exception as failure:                # noqa: BLE001 - watchdog reporting
+                syslog.syslog(syslog.LOG_CRIT, 'could not record restore watchdog result: %s'
+                              % failure)
         finally:
             # The child removes its own pid file, because it is the only one
             # that knows it has finished. A test that was killed leaves nobody
@@ -538,12 +569,16 @@ class Deadman(object):
         if self.pid is None:
             return False
         try:
-            os.kill(self.pid, 0)
-            return True
-        except ProcessLookupError:
+            pid, _status = os.waitpid(self.pid, os.WNOHANG)
+        except ChildProcessError:
+            self.pid = None
+            self.fired = True
             return False
-        except PermissionError:
-            return True
+        if pid:
+            self.pid = None
+            self.fired = True
+            return False
+        return True
 
     def disarm(self):
         """Kill it, reap it, and say whether it had already fired.
@@ -553,7 +588,7 @@ class Deadman(object):
         dies instead leaves the child to init, which is the case this whole
         class exists for.
         """
-        fired = False
+        fired = self.fired
         if self.pid is not None:
             try:
                 os.kill(self.pid, signal.SIGKILL)
@@ -949,8 +984,8 @@ def run(channel, confirmed=False, helper=None, seconds=None):
         except chip.ChipError as failure:
             problem = failure.message
             # Codes that mean nothing was written: the helper refuses those
-            # before it opens the chip at all (D, chip.py CODES 2,3,4,5,6,7,9).
-            if failure.code in (2, 3, 4, 5, 6, 7, 9):
+            # before writing a channel (D, chip.py CODES 2,3,4,5,6,7,9,11).
+            if failure.code in (2, 3, 4, 5, 6, 7, 9, 11):
                 written = False
         finally:
             restored = _release(device, number)

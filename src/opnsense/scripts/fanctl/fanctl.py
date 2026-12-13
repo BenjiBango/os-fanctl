@@ -167,6 +167,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import curve as curves    # noqa: E402
 import history            # noqa: E402
+import probe as fan_probe  # noqa: E402
 import sensors            # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -272,7 +273,7 @@ SETTLE_MIN = 60.0
 # helper is even started, so nothing was written either.
 LOCK_BUSY = -1
 
-NOTHING_WRITTEN = frozenset((LOCK_BUSY, 2, 3, 4, 5, 6, 7, 9))
+NOTHING_WRITTEN = frozenset((LOCK_BUSY, 2, 3, 4, 5, 6, 7, 9, 11))
 
 _stopping = False
 
@@ -829,6 +830,7 @@ class Hardware(object):
             'output': entry.get('output_pct'),
             'mode': entry.get('mode'),
             'mode_name': entry.get('mode_name'),
+            'output_type': entry.get('output_type'),
             # The helper own floor for this channel, and where it came from. It is
             # the authority underneath everything this plugin decides: nothing
             # above it can lower it, and a duty below it is refused rather than
@@ -1392,19 +1394,19 @@ FULL_OUTPUT_SOURCE = ('not measured; this configuration only ever writes full ou
 def floor_for(channel, entry, options, measured):
     """(floor, where it came from) for one channel, or (None, why not).
 
-    Three sources, in this order, and the order is the whole point:
+    Measured floors take precedence over a lower owner-selected floor. A
+    separately recorded owner selection can also permit an unmeasured channel,
+    but it must not be presented as a measurement.
 
-      1. a floor measured on THIS machine with the test verb. Nothing beats a
-         measurement taken on the fan that is about to be driven.
-      2. a floor the table carries with a confirmed line behind it. Somebody
-         stood in front of that model and wrote down what they saw.
-      3. nothing. The settings page's floor is NOT a third source - it is a
-         limit the owner may raise above a measured floor, never a substitute
-         for having measured one. A number typed into a web page is not a
-         measurement, and this is the one place in the plugin where that
-         distinction decides whether a fan is driven at all.
+    The settings page's general floor remains a separate limit; it does not
+    establish a channel-specific floor by itself.
     """
     taken = (measured.get('channels') or {}).get(channel) or {}
+    selected = taken.get('owner_selected_floor')
+    if 'owner_selected_floor' in taken and (
+            isinstance(selected, bool) or not isinstance(selected, int)
+            or not 30 <= selected <= 100):
+        return None, 'the owner-selected floor must be a whole percentage from 30 to 100.'
     if taken.get('floor') is not None:
         # Two measurements, and the higher wins. 'floor' is the positive one -
         # a duty at which this fan was seen to keep turning, plus a step.
@@ -1413,9 +1415,13 @@ def floor_for(channel, entry, options, measured):
         # survived 40% in March and stalled at 45% in August has told us
         # something about August, and the March reading must not overrule it.
         floor = max(int(taken['floor']), int(taken.get('not_below') or 0))
-        return floor, 'measured on this machine on %s' % (
+        source = 'measured on this machine on %s' % (
             time.strftime('%Y-%m-%d', time.localtime(taken.get('at', 0))))
-    if taken.get('not_below') is not None:
+        if selected is not None and selected > floor:
+            return selected, 'owner-selected floor, above the floor %s' % source
+        return floor, source
+    if taken.get('not_below') is not None and (
+            selected is None or selected < int(taken['not_below'])):
         # Stopped at a duty, never yet seen turning at one. That is half a
         # measurement: it rules a duty out without establishing one, and a
         # floor is a number a fan has been SEEN to survive.
@@ -1440,10 +1446,17 @@ def floor_for(channel, entry, options, measured):
                              or 'not applicable: not driven')
         if fan.get('channel') == channel and fan.get('floor') is not None:
             if fan.get('confirmed'):
-                return int(fan['floor']), 'from the table: %s' % fan['floor_source']
+                floor = int(fan['floor'])
+                if selected is not None and selected > floor:
+                    return selected, 'owner-selected floor, above the confirmed table floor.'
+                return floor, 'from the table: %s' % fan['floor_source']
+            if selected is not None:
+                return selected, 'owner-selected floor; not individually measured.'
             return None, ('the table carries a floor for this channel but no confirmation '
                           'behind it, which is a guess with a fan behind it.')
 
+    if selected is not None:
+        return selected, 'owner-selected floor; not individually measured.'
     return None, ('no floor has been measured for this channel. Run the floor test with the '
                   'appliance in front of you; until then it is not driven.')
 
@@ -1554,6 +1567,17 @@ def sensors_line(options, entry, reading):
     return line
 
 
+def channel_permission(entry, name):
+    """Keep explicit channel restrictions even when model permission is waived."""
+    if entry.get('control'):
+        return fan_probe.table_permits(entry, name)
+    fan = next((item for item in entry.get('fans') or []
+                if item.get('channel') == name), {})
+    if fan.get('drive') is False:
+        return False, str(fan.get('drive_reason') or 'the table does not permit this channel.')
+    return True, ''
+
+
 def contract(options, entry, found, measured, reading, channels, capture_problem=''):
     """The six conditions, each with a sentence, in the order they are checked.
 
@@ -1592,6 +1616,15 @@ def contract(options, entry, found, measured, reading, channels, capture_problem
     else:
         permission = str(entry.get('control_reason') or
                          'the table does not permit control on this model.')
+    if permitted:
+        forbidden = []
+        for name in channels:
+            allowed, reason = channel_permission(entry, name)
+            if not allowed:
+                forbidden.append('%s: %s' % (name, reason))
+        if forbidden:
+            permitted = False
+            permission = '; '.join(forbidden)
     lines.append({'name': 'permission', 'ok': permitted, 'detail': permission})
 
     baseline = read_json(BASELINE) or {}
@@ -1632,15 +1665,20 @@ def contract(options, entry, found, measured, reading, channels, capture_problem
     # the two are different states and the page has to be able to tell them apart.
     full = full_output_only(options)
     unmeasured = []
+    selected = []
     for name in channels:
-        floor, _ = floor_for(name, entry, options, measured)
+        floor, source = floor_for(name, entry, options, measured)
         if floor is None:
             unmeasured.append(name)
+        elif source.startswith('owner-selected'):
+            selected.append(name)
     without = [] if full else unmeasured
     lines.append({
         'name': 'floor',
         'ok': bool(channels) and not without,
-        'detail': ('every channel to be driven has a measured floor.'
+        'detail': (('owner-selected floor for %s; not all floors were individually measured.'
+                    % ', '.join(selected) if selected else
+                    'every channel to be driven has a measured floor.')
                    if channels and not unmeasured else
                    'no floor has been measured for %s, and none is needed while the mode is a '
                    'fixed 100%%: full output is what the chip writes with PWM switched off and '
@@ -2832,6 +2870,10 @@ def hold(channel, duty, seconds, enforce_floor, watch_tach):
         raise Refused('%s is not a channel on this chip. It has: %s.'
                       % (channel, ', '.join(names) or 'none'))
 
+    allowed, reason = channel_permission(entry, channel)
+    if not allowed:
+        raise Refused('%s: %s' % (channel, reason))
+
     duty = int(duty)
     # 1 and not 0. fanctl-io refuses zero outright - "zero is not a duty" - and it
     # is right: a duty of nothing is not a slow fan, it is a stopped one asked for
@@ -3084,6 +3126,7 @@ def probe():
             'hint': entry.get('hint') or '',
             'notes': entry.get('notes') or [],
             'curve': entry.get('curve') or {},
+            'visible_channels': entry.get('visible_channels'),
         },
         'floors': floors,
         'contract': contract(options, entry, found, measured, reading, channels),

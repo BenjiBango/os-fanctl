@@ -278,15 +278,16 @@ jobs:
         if: env.TAG != ''
         env:
           GH_TOKEN: ${{ secrets.SIGNING_DISPATCH_TOKEN }}
+          SIGNING_REPOSITORY: ${{ vars.SIGNING_REPOSITORY }}
         run: |
           set -eu
-          if [ -z "${GH_TOKEN}" ]; then
-            echo "::warning::no SIGNING_DISPATCH_TOKEN: os-xgs-npu-release-signing signs and publishes ${TAG} at its next look, within six hours"
+          if [ -z "${SIGNING_REPOSITORY}" ] || [ -z "${GH_TOKEN}" ]; then
+            echo "::warning::fork signing is not configured; set vars.SIGNING_REPOSITORY and secrets.SIGNING_DISPATCH_TOKEN before publishing ${TAG}"
             exit 0
           fi
-          if ! gh workflow run sign.yml -R AbdelmonemAwad/os-xgs-npu-release-signing --ref main \
+          if ! gh workflow run sign.yml -R "${SIGNING_REPOSITORY}" --ref main \
               -f repository="${GITHUB_REPOSITORY#*/}" -f tag="${TAG}"; then
-            echo "::error::the signing of ${TAG} was not started: SIGNING_DISPATCH_TOKEN cannot start sign.yml in os-xgs-npu-release-signing; the release stays a draft until that repository's look, within six hours"
+            echo "::error::the signing of ${TAG} was not started in ${SIGNING_REPOSITORY}; the release stays a draft"
             exit 1
           fi
-          echo "os-xgs-npu-release-signing is signing ${TAG}; it publishes the release once its files are up"
+          echo "${SIGNING_REPOSITORY} is signing ${TAG}; it publishes the release once its files are up"

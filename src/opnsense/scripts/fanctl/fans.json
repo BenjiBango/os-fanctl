@@ -84,84 +84,60 @@
         ]
       },
       "control": true,
-      "control_reason": "Phase 3 - fan control enabled for W83627DHG on XG 330 Rev. 1. The chip's Bank 0 register addresses have been implemented. Fan control has been tested on real hardware. Channel 1 uses DC output (correct for 3-pin fans). PWM mode available on channels 2-4 via fan mode register bit 0 (0=PWM, 1=DC). Note: PWM signal verified on CPUFAN (channel 2) with proper PWM fan: 100% duty = 5973 RPM, 30% duty = 2647 RPM (floor).",
-      "pwm_supported": true,
-      "pwm_available_channels": [2, 3, 4],
+      "control_reason": "Supervised full-output DC tests on Linux and a FreeBSD candidate produced responses on channels 1, 2 and 4. Safe floors remain unmeasured and PWM below 100% is not supported.",
+      "visible_channels": ["SYSFAN", "CPUFAN", "AUXFAN1"],
       "fans": [
         {
           "channel": "SYSFAN",
-          "label": "chassis fan",
+          "label": "right header (DC only)",
           "sensors": [
             "cpu",
             "pch"
           ],
           "drive": true,
-          "drive_reason": "W83627DHG Bank 0 PWM/duty registers implemented: 0x01 (SYSFAN), 0x03 (CPUFAN), 0x11 (AUXFAN0), 0x61 (AUXFAN1), 0x71 (AUXFAN2). Channel 1 uses DC output (correct for 3-pin fans). Channel 2 (CPUFAN) confirmed with PWM fan: 100% duty = 5973 RPM, 30% duty = 2647 RPM (floor). PWM mode verified via fan mode register bit 0 (0=PWM, 1=DC). Note: Channel 5 has read-back issues.",
-          "output_type": "dc",
-          "pwm_capable_channels": [2, 3, 4],
-          "floor": 30,
-          "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
-          "tach": "turning",
-          "confirmed": "XG 330 Rev. 1 (10.10.10.200), 2026-12-11. Chip identified via /dev/superio0. HWM window at 0xa00 with bank 0 registers."
-        },
-        {
-          "channel": "CPUFAN",
-          "label": "CPU cooling fan",
-          "sensors": [],
-          "drive": true,
-          "drive_reason": "W83627DHG Bank 0 register 0x03 (Fan1 OUT/PWM) implemented. PWM verified on XG 330 Rev. 1 (10.10.10.200) with proper PWM fan: 100% duty = 5973 RPM, 30% duty = 2647 RPM (floor). Mode register bit 0 controls output type (0=PWM, 1=DC).",
-          "output_type": "pwm",
-          "pwm_capable": true,
+          "drive_reason": "Supervised full-output tests produced a channel 1 response on Linux and a FreeBSD candidate, and the owner identified it as the right fan. No safe floor has been measured.",
+          "output_type": "unknown",
           "floor": 30,
           "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
           "tach": "unknown",
+          "tach_mapping": "XG 330 Rev. 1, 2026-12-12: unplugging associated SYSFAN with the right fan; the owner confirmed the right fan during a separate channel 1 full-output test.",
           "confirmed": ""
         },
         {
-          "channel": "AUXFAN0",
-          "label": "auxiliary fan 0",
+          "channel": "CPUFAN",
+          "label": "middle header (PWM/DC)",
           "sensors": [],
           "drive": true,
-          "drive_reason": "W83627DHG Bank 0 register 0x11 (Fan2 OUT/PWM) implemented. PWM capable. Note: Not tested with PWM fan yet.",
-          "output_type": "pwm",
-          "pwm_capable": true,
+          "drive_reason": "Channel 2 responded to supervised full-output DC tests. Its safe floor is unmeasured; PWM below 100% is not supported.",
+          "output_type": "unknown",
           "floor": 30,
           "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
           "tach": "unknown",
+          "tach_mapping": "XG 330 Rev. 1, 2026-12-12: owner identified CPUFAN as the middle fan by unplugging it; a separate full-output DC test increased its reported tachometer speed.",
           "confirmed": ""
         },
         {
           "channel": "AUXFAN1",
-          "label": "auxiliary fan 1",
+          "label": "left header (DC only)",
           "sensors": [],
           "drive": true,
-          "drive_reason": "W83627DHG Bank 0 register 0x61 (Fan3 OUT/PWM) implemented. PWM capable. Note: Not tested with PWM fan yet.",
-          "output_type": "pwm",
-          "pwm_capable": true,
+          "drive_reason": "Supervised full-output tests produced a channel 4 response on Linux and a FreeBSD candidate, and the owner identified it as the left fan. No safe floor has been measured.",
+          "output_type": "unknown",
           "floor": 30,
           "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
           "tach": "unknown",
-          "confirmed": ""
-        },
-        {
-          "channel": "AUXFAN2",
-          "label": "auxiliary fan 2",
-          "sensors": [],
-          "drive": true,
-          "drive_reason": "W83627DHG Bank 0 register 0x71 (Fan4 OUT/PWM) implemented. PWM capable. Note: Not tested with PWM fan yet. Channel has read-back verification issues.",
-          "output_type": "pwm",
-          "pwm_capable": true,
-          "floor": 30,
-          "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
-          "tach": "unknown",
+          "tach_mapping": "XG 330 Rev. 1, 2026-12-12: unplugging associated AUXFAN1 with the left fan; the owner confirmed the left fan during a separate channel 4 full-output test.",
           "confirmed": ""
         }
       ],
       "notes": [
         "superio0: <Winbond 83627DHG> at port 0x2e-0x2f on isa0 - FreeBSD superio driver confirms W83627DHG detection",
         "HWM window at 0xa00 (different from NCT6779D's 0xa30)",
-        "Channel 1 output is DC (voltage control) for 3-pin fans",
-        "All 5 channels functional with W83627DHG Bank 0 registers"
+        "Fan unplugging initially associated SYSFAN with the right, CPUFAN with the middle and AUXFAN1 with the left; separate full-output tests confirmed both outer fan sides",
+        "The two outer headers are DC only; the middle header supports PWM and DC",
+        "Supervised Linux and FreeBSD candidate full-output tests on channels 1 and 4 do not establish safe floors",
+        "PWM below 100% is deferred: the middle fan stopped during a supervised 50% test despite a reported 12 V supply",
+        "The W83627DHG provides five tachometer inputs and four fan-control outputs"
       ]
     },
     "sophos-xg-330r2": {

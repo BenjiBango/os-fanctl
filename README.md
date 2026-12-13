@@ -28,6 +28,11 @@ maintained by [BenjiBango](https://github.com/BenjiBango/os-fanctl) for XG330 Re
 This is a fork of os-fanctl, maintained by [BenjiBango](https://github.com/BenjiBango/os-fanctl),
 focused on adding support for the Sophos XG330 Rev 1 hardware.
 
+For fork-specific reports, use the [XG330 Rev 1 fork issue tracker](https://github.com/BenjiBango/os-fanctl/issues).
+Use the [upstream issue tracker](https://github.com/AbdelmonemAwad/os-fanctl/issues) for behavior shared
+with the base project. This fork is maintained independently; upstream and fork releases should not be
+assumed to be compatible.
+
 ## AI-Assisted Development
 
 This fork utilizes AI-assisted code development to enhance and expand hardware support. AI tools
@@ -333,6 +338,11 @@ Nothing is installed on its own since 2026-10-20: an update runs when the applia
 latest release's signed manifest and, when the release is ahead of what is installed, downloads the archive the
 manifest names and runs the `install/install.sh` it carries - the same script a hand install runs. A change merged
 on `main` reaches installed firewalls when it is released, not before; with no release published, nothing changes.
+
+Fork release signing and the fork signing key are not assumed by the source code. The maintainer must configure
+`vars.SIGNING_REPOSITORY` and `secrets.SIGNING_DISPATCH_TOKEN`, and install the corresponding public key in
+`src/opnsense/scripts/fanctl/release-keys/`, before publishing fork releases. Until then, releases of this fork
+should be installed only from a hand-built package or an explicitly verified local checkout.
 
 - **Signed releases** (since 2026-11-07). A release is installed only as its owner signed it. It carries
   `os-fanctl-<tag>.tar.gz`, the tag's tree made by `git archive`; `release.json`, the manifest - the tag, its

@@ -42,6 +42,9 @@ to another wearing the same strings.
 has a fan behind it. If you are not sure, send it with `control: false` and the readings — that is
 still worth having: it names the hardware, and the next person starts from something.
 
+The [XG 330 rev 1 hardware notes](xg-330-rev1-hardware.md) document one appliance's measurements
+and chip-specific pitfalls; they do not establish floors for another machine.
+
 ## How to get the numbers
 
 1. **System → Fan Control → Hardware → Refresh.** Send the chip panel as it stands: chip, device id,

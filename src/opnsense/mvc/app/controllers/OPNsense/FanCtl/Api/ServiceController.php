@@ -206,6 +206,19 @@ class ServiceController extends ApiMutableServiceControllerBase
         return $this->hold('set');
     }
 
+    public function headertestAction()
+    {
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
+        $channel = (string)$this->request->getPost('channel', 'striptags', '');
+        if (preg_match(self::CHANNEL, $channel) !== 1) {
+            return ['status' => 'failed',
+                    'detail' => gettext('That is not the name of a fan channel.')];
+        }
+        return $this->response($this->run('header-test', [strtoupper($channel)], 90));
+    }
+
     /**
      * The floor test: the one operation in this plugin that is allowed below the floor, because
      * measuring where a fan stops is the only job that requires going there. It watches the
