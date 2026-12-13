@@ -65,12 +65,87 @@
     "turning has to survive a mistake in a JSON file."
   ],
   "models": {
+    "sophos-xg-330r1": {
+      "display": "Sophos XG 330 Rev. 1",
+      "match": {
+        "maker": "^Sophos$",
+        "product": "^XG$",
+        "version": "^330r1$"
+      },
+      "verify": {
+        "chip": "^Winbond W83627DHG$",
+        "hwm_base": "0xa00",
+        "channels": [
+          "SYSFAN",
+          "CPUFAN",
+          "AUXFAN0",
+          "AUXFAN1",
+          "AUXFAN2"
+        ]
+      },
+      "control": true,
+      "control_reason": "Supervised full-output DC tests on Linux and a FreeBSD candidate produced responses on channels 1, 2 and 4. Safe floors remain unmeasured and PWM below 100% is not supported.",
+      "visible_channels": ["SYSFAN", "CPUFAN", "AUXFAN1"],
+      "fans": [
+        {
+          "channel": "SYSFAN",
+          "label": "right header (DC only)",
+          "sensors": [
+            "cpu",
+            "pch"
+          ],
+          "drive": true,
+          "drive_reason": "Supervised full-output tests produced a channel 1 response on Linux and a FreeBSD candidate, and the owner identified it as the right fan. No safe floor has been measured.",
+          "output_type": "unknown",
+          "floor": 30,
+          "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
+          "tach": "unknown",
+          "tach_mapping": "XG 330 Rev. 1, 2026-12-12: unplugging associated SYSFAN with the right fan; the owner confirmed the right fan during a separate channel 1 full-output test.",
+          "confirmed": ""
+        },
+        {
+          "channel": "CPUFAN",
+          "label": "middle header (PWM/DC)",
+          "sensors": [],
+          "drive": true,
+          "drive_reason": "Channel 2 responded to supervised full-output DC tests. Its safe floor is unmeasured; PWM below 100% is not supported.",
+          "output_type": "unknown",
+          "floor": 30,
+          "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
+          "tach": "unknown",
+          "tach_mapping": "XG 330 Rev. 1, 2026-12-12: owner identified CPUFAN as the middle fan by unplugging it; a separate full-output DC test increased its reported tachometer speed.",
+          "confirmed": ""
+        },
+        {
+          "channel": "AUXFAN1",
+          "label": "left header (DC only)",
+          "sensors": [],
+          "drive": true,
+          "drive_reason": "Supervised full-output tests produced a channel 4 response on Linux and a FreeBSD candidate, and the owner identified it as the left fan. No safe floor has been measured.",
+          "output_type": "unknown",
+          "floor": 30,
+          "floor_source": "compiled-in hard floor (FANCTL_HARD_FLOOR_PCT=30)",
+          "tach": "unknown",
+          "tach_mapping": "XG 330 Rev. 1, 2026-12-12: unplugging associated AUXFAN1 with the left fan; the owner confirmed the left fan during a separate channel 4 full-output test.",
+          "confirmed": ""
+        }
+      ],
+      "notes": [
+        "superio0: <Winbond 83627DHG> at port 0x2e-0x2f on isa0 - FreeBSD superio driver confirms W83627DHG detection",
+        "HWM window at 0xa00 (different from NCT6779D's 0xa30)",
+        "Fan unplugging initially associated SYSFAN with the right, CPUFAN with the middle and AUXFAN1 with the left; separate full-output tests confirmed both outer fan sides",
+        "The two outer headers are DC only; the middle header supports PWM and DC",
+        "Supervised Linux and FreeBSD candidate full-output tests on channels 1 and 4 do not establish safe floors",
+        "PWM below 100% is deferred: the middle fan stopped during a supervised 50% test despite a reported 12 V supply",
+        "The W83627DHG provides five tachometer inputs and four fan-control outputs"
+      ]
+    },
     "sophos-xg-330r2": {
       "display": "Sophos XG 330 rev 2",
       "match": {
         "maker": "^Sophos$",
         "product": "^XG$",
-        "version": "^330"
+        "version": "^330r2$"
       },
       "verify": {
         "chip": "^NCT6779D$",

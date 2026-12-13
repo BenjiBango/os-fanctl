@@ -9,11 +9,11 @@
 blank_issues_enabled: true
 contact_links:
   - name: A security vulnerability
-    url: https://github.com/AbdelmonemAwad/os-fanctl/security/advisories/new
+    url: https://github.com/BenjiBango/os-fanctl/security/advisories/new
     about: Not in a public issue - report it privately; SECURITY.md says what to include.
-  - name: A question
-    url: https://github.com/AbdelmonemAwad/os-xgs-npu/discussions
-    about: How to do something, whether an appliance could work - ask in the project's Discussions.
-  - name: The story, the photographs and the measurements
-    url: https://github.com/AbdelmonemAwad/os-xgs-npu/wiki
-    about: How the project came to be, in its wiki.
+  - name: A fork question or installation problem
+    url: https://github.com/BenjiBango/os-fanctl/issues
+    about: Ask about XG330 Rev 1 support or report a fork-specific problem.
+  - name: The upstream project
+    url: https://github.com/AbdelmonemAwad/os-fanctl
+    about: Upstream os-fanctl project, documentation and general appliance support.

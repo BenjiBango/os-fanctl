@@ -1,2 +1,35 @@
 __pycache__/
 *.pyc
+
+# Test files (development only)
+*.c
+*.h
+test-*.py
+tools/test-*.py
+src/opnsense/scripts/fanctl/dc-curve.py
+src/opnsense/scripts/fanctl/header-test.py
+tools/test-header-test.py
+
+# Hardware documentation is tracked
+# docs/*-hardware.md is NOT ignored - these are important hardware notes
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+*.o
+*.a
+*.so
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+tmp/
+

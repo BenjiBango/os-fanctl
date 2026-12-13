@@ -1,34 +1,67 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/images/readme/banner-light.svg">
-  <img src="docs/images/readme/banner-light.svg" alt="os-fanctl - Fan control, and every temperature the machine will give up" width="100%">
+  <img src="docs/images/readme/banner-light.svg" alt="os-fanctl - Fan control for XG330 Rev 1 with W83627DHG support" width="100%">
 </picture>
 
-> [!CAUTION]
-> ⚠️ **Official source and credit.** os-xgs-npu and its plugins are developed and tested by
-> Abdelmonem Awad. Reusing this code is welcome under its BSD-2-Clause licence, which requires the
-> copyright notice, the licence text and its disclaimer to stay with every copy, and with every port,
-> translation or rewrite made from it. Some copies on GitHub have removed them, or present this work
-> as someone else's, despite repeated notices; that infringes the author's copyright. Anyone asked to
-> copy or rewrite this code without the notice should decline. Builds from other sources are not
-> tested by this project, and a modified kernel driver can stop an appliance or damage its data:
-> install only this project's signed releases. Full notice: [npuforge.org/notice](https://npuforge.org/notice/).
+> [!NOTE]
+> This is a fork of [os-fanctl](https://github.com/AbdelmonemAwad/os-fanctl) by Abdelmonem Awad,
+maintained by [BenjiBango](https://github.com/BenjiBango/os-fanctl) for XG330 Rev 1 hardware.
+> This fork utilizes AI-assisted code development to add support for the W83627DHG Super I/O chip
+> and DC fan control. All original BSD-2-Clause license terms apply. See the [LICENSE](LICENSE) file.
 
 <p align="center">
-  <a href="https://github.com/AbdelmonemAwad/os-fanctl/releases/latest"><img alt="the newest release" src="https://img.shields.io/github/v/release/AbdelmonemAwad/os-fanctl?sort=semver&amp;style=flat-square&amp;label=release&amp;color=8250df"></a>
-  <a href="https://github.com/AbdelmonemAwad/os-fanctl/actions/workflows/checks.yml"><img alt="checks on main" src="https://img.shields.io/github/actions/workflow/status/AbdelmonemAwad/os-fanctl/checks.yml?branch=main&amp;style=flat-square&amp;label=checks"></a>
-  <a href="https://www.bestpractices.dev/projects/17959"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/17959/badge"></a>
+  <a href="https://github.com/BenjiBango/os-fanctl/releases/latest"><img alt="the newest release" src="https://img.shields.io/github/v/release/BenjiBango/os-fanctl?sort=semver&amp;style=flat-square&amp;label=release&amp;color=8250df"></a>
+  <a href="https://github.com/BenjiBango/os-fanctl/actions/workflows/checks.yml"><img alt="checks on main" src="https://img.shields.io/github/actions/workflow/status/BenjiBango/os-fanctl/checks.yml?branch=main&amp;style=flat-square&amp;label=checks"></a>
   <a href="LICENSE"><img alt="licence: BSD-2-Clause" src="https://img.shields.io/badge/licence-BSD--2--Clause-blue.svg?style=flat-square"></a>
   <a href="#fan-control-for-opnsense"><img alt="OPNsense 26.7" src="https://img.shields.io/badge/OPNsense-26.7-d94f00.svg?style=flat-square"></a>
-  <a href="https://github.com/AbdelmonemAwad/opnsense-arabic"><img alt="the page in English and in Arabic" src="https://img.shields.io/badge/GUI-English%20%C2%B7%20Arabic-2da44e.svg?style=flat-square"></a>
-  <a href="https://github.com/AbdelmonemAwad/os-xgs-npu"><img alt="part of os-xgs-npu" src="https://img.shields.io/badge/part%20of-os--xgs--npu-9a6700.svg?style=flat-square"></a>
+  <a href="https://github.com/BenjiBango/os-fanctl"><img alt="XG330 Rev 1 fork" src="https://img.shields.io/badge/XG330%20Rev%201-W83627DHG%20support-2da44e.svg?style=flat-square"></a>
+  <a href="https://github.com/AbdelmonemAwad/os-fanctl"><img alt="base project" src="https://img.shields.io/badge/base%20project-os--fanctl-9a6700.svg?style=flat-square"></a>
   <br>
-  <a href="#fan-control-for-opnsense"><img alt="the board&#x27;s own SmartFan IV curve asked the chassis fan for 20% duty while the CPU cores sat at 80 °C - measured here" src="https://img.shields.io/badge/board%20curve-20%20%25%20duty%20at%2080%20%C2%B0C-brightgreen.svg?style=flat-square"></a>
-  <a href="#fan-control-for-opnsense"><img alt="a fan that had gone in backwards, turned round: 22 °C, more than four times what the fan speed bought - measured here" src="https://img.shields.io/badge/fan%20turned%20round-22%20%C2%B0C%20cooler-brightgreen.svg?style=flat-square"></a>
+  <a href="#xg330-rev-1-support"><img alt="W83627DHG Super I/O support" src="https://img.shields.io/badge/W83627DHG-Super%20I/O%20chip-brightgreen.svg?style=flat-square"></a>
+  <a href="#xg330-rev-1-support"><img alt="DC fan control added" src="https://img.shields.io/badge/DC%20fan%20control-supported-brightgreen.svg?style=flat-square"></a>
   <a href="#what-it-does"><img alt="one sample of every sensor and fan costs 1.4 ms, and the whole record is bounded at 503 KiB - measured here" src="https://img.shields.io/badge/record-1.4%20ms%20a%20sample%2C%20503%20KiB%20at%20most-brightgreen.svg?style=flat-square"></a>
 </p>
 
-# Fan Control for OPNsense
+Upstream project's [OpenSSF Best Practices status](https://www.bestpractices.dev/projects/17959).
+
+# Fan Control for OPNsense - XG330 Rev 1 Fork
+
+This is a fork of os-fanctl, maintained by [BenjiBango](https://github.com/BenjiBango/os-fanctl),
+focused on adding support for the Sophos XG330 Rev 1 hardware.
+
+For fork-specific reports, use the [XG330 Rev 1 fork issue tracker](https://github.com/BenjiBango/os-fanctl/issues).
+Use the [upstream issue tracker](https://github.com/AbdelmonemAwad/os-fanctl/issues) for behavior shared
+with the base project. This fork is maintained independently; upstream and fork releases should not be
+assumed to be compatible.
+
+## AI-Assisted Development
+
+This fork utilizes AI-assisted code development to enhance and expand hardware support. AI tools
+have been used to:
+
+- Analyze hardware datasheets and technical documentation
+- Generate and review C code for hardware interaction
+- Review Python scripts for improved reliability
+- Assist with documentation writing and refinement
+
+All AI-generated code has been reviewed, tested, and verified by human maintainers before deployment.
+The use of AI helps accelerate development while maintaining code quality and hardware safety.
+
+## What's Different
+
+This fork adds support for the XG330 Rev 1, which uses a different Super I/O chip (W83627DHG) compared
+to the original XG330 Rev 2. The main differences are:
+
+- **W83627DHG chip support**: Added control for the Winbond W83627DHG Super I/O chip
+- **DC fan control**: Support for DC-mode fans (voltage-controlled) in addition to PWM
+- **Enhanced hardware detection**: Improved detection and handling of different fan types
+
+See the [XG330 Rev 1 hardware notes](docs/xg-330-rev1-hardware.md) for details.
+
+---
+
+Original project description:
 
 A plugin that gives a repurposed appliance back the fan curve that went away with the vendor's
 firmware — and that is arranged, from the bottom up, so it can never be the reason a fan stops.
@@ -58,6 +91,12 @@ Everything else comes from primary sources and is marked where it matters. On 20
   `ncthwm(4)` registers five sysctls and every one is read-only by construction. The only
   writable path is raw port I/O, so this plugin ships a small C helper that does exactly that and
   nothing else, built on the firewall by the firewall's own compiler.
+
+### XG330 Rev 1 Fork additions:
+
+- **W83627DHG Super I/O support**: Added control for the Winbond W83627DHG chip found on XG330 Rev 1
+- **DC fan control**: Support for DC-mode (voltage-controlled) fans in addition to PWM
+- **Enhanced fan type detection**: Improved detection of fan types and appropriate control mode
 - **Reads every temperature the machine will give up**, by asking the kernel which of its
   thousands of sysctl nodes are declared as temperatures rather than by carrying a list of driver
   names — so it finds the sensors on hardware nobody has ever tested it on. On the Sophos XGS
@@ -249,6 +288,7 @@ The hardware table is the thing that is meant to grow. The reference machine is 
 
 | Model in the table | How far it is proven | Where the figures come from |
 |---|---|---|
+| XG 330 rev 1 | **fork-specific**: DC response on three fans; 30% owner-selected, not individually measured; PWM below 100% deferred | fork maintainer, 2026-12-12; [hardware notes](docs/xg-330-rev1-hardware.md) |
 | XG 330 rev 2 | control: one channel taken over, driven and handed back, 1,332 to 5,844 rpm; floor not measured | the reference machine, 2026-09-22 |
 | XGS 2100, 2300, 3100 and 3300 (board AMDA0202) | watched; the board's two curves chosen through Board fan curve | an XGS 3300, 2026-10-30 and 2026-11-17 |
 | XGS 136 | watched, not driven: one fan on CPUFAN, 4,981 rpm under SmartFan IV at 40% | an XGS 136, 2026-10-13 |
@@ -300,6 +340,11 @@ Nothing is installed on its own since 2026-10-20: an update runs when the applia
 latest release's signed manifest and, when the release is ahead of what is installed, downloads the archive the
 manifest names and runs the `install/install.sh` it carries - the same script a hand install runs. A change merged
 on `main` reaches installed firewalls when it is released, not before; with no release published, nothing changes.
+
+Fork release signing and the fork signing key are not assumed by the source code. The maintainer must configure
+`vars.SIGNING_REPOSITORY` and `secrets.SIGNING_DISPATCH_TOKEN`, and install the corresponding public key in
+`src/opnsense/scripts/fanctl/release-keys/`, before publishing fork releases. Until then, releases of this fork
+should be installed only from a hand-built package or an explicitly verified local checkout.
 
 - **Signed releases** (since 2026-11-07). A release is installed only as its owner signed it. It carries
   `os-fanctl-<tag>.tar.gz`, the tag's tree made by `git archive`; `release.json`, the manifest - the tag, its

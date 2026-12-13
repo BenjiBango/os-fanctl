@@ -34,6 +34,7 @@ these terms, and sending a pull request is agreeing to them:
 ## Conduct, vulnerabilities and questions
 
 Everyone here is held to the [Code of Conduct](CODE_OF_CONDUCT.md). A vulnerability goes to the
-address in [SECURITY.md](SECURITY.md), not into an issue. A problem or an idea goes into an issue
-through its form, a pull request through its template, and a question into the project's
-[Discussions](https://github.com/AbdelmonemAwad/os-xgs-npu/discussions).
+address in [SECURITY.md](SECURITY.md), not into an issue. A problem or an idea for this fork goes into an issue through the
+[issue tracker](https://github.com/BenjiBango/os-fanctl/issues), and a change goes in through
+a pull request. Upstream os-fanctl issues remain appropriate for behavior shared with the
+base project.

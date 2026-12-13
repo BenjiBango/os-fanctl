@@ -144,9 +144,9 @@
                 The floor, and the most important number on this page.
 
                 It is NOT the floor the plugin drives to. The floor it drives to is the higher
-                of this and the one measured on the hardware with the floor test, and where
-                nothing has been measured the plugin drives nothing at all whatever is typed
-                here. This is the owner's own limit on top of that - "I do not want this fan
+                of this and the measured or explicitly owner-selected channel floor. This
+                setting alone does not establish a channel floor. This is the owner's own limit
+                on top of that - "I do not want this fan
                 below 40% whatever the curve says" - and it can only ever raise the floor,
                 never lower it. 20 is the lowest it accepts, not because 20 is safe on any
                 particular fan, but because a page that let somebody type 0 would be a page

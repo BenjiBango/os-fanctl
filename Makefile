@@ -8,7 +8,7 @@
 PLUGIN_NAME=		fanctl
 PLUGIN_VERSION=		1.1.10
 PLUGIN_COMMENT=		Fan control for appliances whose vendor fan curve is gone
-PLUGIN_MAINTAINER=	eg2@live.com
+PLUGIN_MAINTAINER=	techbirdcompany@gmail.com
 
 # No PLUGIN_DEPENDS. Everything this plugin needs is in the base system: python3 for the
 # controller, daemon(8) to supervise it, clang to build the port helper, and /dev/io for the

@@ -6,7 +6,7 @@
 # text; removing them infringes the author's copyright.
 
 # PROVIDE: fanctl
-# REQUIRE: LOGIN
+# REQUIRE: LOGIN superio
 # KEYWORD: shutdown
 
 #
@@ -313,6 +313,14 @@ fanctl_prestart()
 	if [ ! -x "${fanctl_script}" ]; then
 		warn "${name}: ${fanctl_script} is missing"
 		return 1
+	fi
+
+	# Load superio kernel module if not already loaded
+	if ! kldstat -q -n superio; then
+		kldload superio 2>/dev/null || {
+			warn "${name}: failed to load superio kernel module"
+			return 1
+		}
 	fi
 
 	# 0755 on the run directory like the rest of /var/run; 0750 on the log, because

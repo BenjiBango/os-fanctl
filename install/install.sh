@@ -41,12 +41,10 @@ chmod 644 /usr/local/opnsense/scripts/fanctl/release-keys/*.pub
 # it are imported rather than executed, and fans.json is only ever read. Giving the whole
 # directory the same treatment as the sibling plugins do keeps a new module from arriving
 # without the bit and failing an hour later for a reason nobody can see.
-# fanctl-io is named out of the second sweep on purpose: it is a binary that lives in this
-# directory and is not copied from src/, so on a second run the sweep would take the
-# executable bit off a working helper - and if the rebuild below then failed, the machine
-# would be left with a helper it could no longer run.
-find /usr/local/opnsense/scripts/fanctl -type f -name '*.py' -exec chmod 755 {} +
-find /usr/local/opnsense/scripts/fanctl -type f ! -name '*.py' ! -name 'fanctl-io'     -exec chmod 644 {} +
+# Preserve both installed helpers' modes, and keep the DC diagnostic script root-only.
+find /usr/local/opnsense/scripts/fanctl -type f -name '*.py' ! -name 'dc-curve.py' -exec chmod 755 {} +
+find /usr/local/opnsense/scripts/fanctl -type f ! -name '*.py' ! -name 'fanctl-io' ! -name 'fanctl-io-dc-diagnostic' -exec chmod 644 {} +
+chmod 700 /usr/local/opnsense/scripts/fanctl/dc-curve.py
 chmod 755 /usr/local/etc/rc.d/fanctl
 chmod 644 /usr/local/etc/newsyslog.conf.d/fanctl
 # No daily self-update since 2026-10-20: a release is installed from XGS: Updates

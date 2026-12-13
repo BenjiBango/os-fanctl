@@ -62,7 +62,7 @@
         <id>fanctl.general.floor_duty</id>
         <label>Never below (%)</label>
         <type>text</type>
-        <help>Your own limit, on top of the measured one. The duty this plugin will actually never go below is the higher of this and the floor measured on your hardware with the floor test on the Hardware tab - and where nothing has been measured, no fan is driven at all, whatever is typed here. This can only raise the floor. It cannot lower it, and it is not a substitute for measuring one: a number typed into a web page is not a measurement, and a fan is the one thing in this firewall that stops for good.</help>
+        <help>Your own limit, on top of each channel's measured or explicitly owner-selected floor. This setting can only raise that floor; it cannot establish one. Owner-selected floors are not measurements. Fixed 100% operation does not require a measured floor.</help>
     </field>
     <field>
         <id>fanctl.general.manual_duty</id>
@@ -126,6 +126,6 @@
         <id>fanctl.general.accept_unmeasured</id>
         <label>I accept an unconfirmed table entry</label>
         <type>checkbox</type>
-        <help>The shipped table refuses to permit control on any appliance nobody has stood in front of, which today is every appliance but one. This is how you say that the machine is yours, that you have read what the Hardware tab says about it, and that you are watching it. It does two things and no more. It satisfies the permission line of the safety contract - the other five still have to hold: the original settings must have been captured, every fan you drive must report a tachometer that is turning, every temperature the decision needs must be being read at that moment, and every fan you drive must have a floor measured on this machine unless the mode is a fixed 100%, which is the one duty that needs no measurement because it cannot stop a fan that is turning. And it allows the floor test to run on hardware the table does not describe, which it otherwise refuses - without that there would be no way for an unlisted appliance ever to gain a measurement, and the table could never grow. It does not lower a floor and it does not skip a measurement.</help>
+        <help>This permits control on a model not enabled in the table and allows its floor test. The other safety conditions still apply. Except at fixed 100%, each channel needs a measured or explicitly owner-selected floor; an owner selection is not a measurement. This setting does not establish or lower a floor.</help>
     </field>
 </form>

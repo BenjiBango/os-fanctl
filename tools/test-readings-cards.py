@@ -43,6 +43,28 @@ if not pagejs.node():
     print('node is not here: the page and the widget cannot be run, so nothing was checked')
     sys.exit(1)
 
+channels = [{'name': name} for name in ('SYSFAN', 'CPUFAN', 'AUXFAN0', 'AUXFAN1', 'AUXFAN2')]
+model = {'machine': {'model': 'sophos-xg-330r1'}}
+probe = dict(model, fingerprint={'ok': True},
+             table={'visible_channels': ['SYSFAN', 'CPUFAN', 'AUXFAN1']})
+cases = [
+    ('matched appliance shows its three headers', channels, model, probe,
+     ['SYSFAN', 'CPUFAN', 'AUXFAN1']),
+    ('failed fingerprint leaves all chip readings visible', channels, model,
+     dict(probe, fingerprint={'ok': False}), [item['name'] for item in channels]),
+    ('another appliance is not filtered', channels, {'machine': {'model': 'other'}}, probe,
+     [item['name'] for item in channels]),
+    ('missing visibility metadata leaves channels visible', channels, model, dict(probe, table={}),
+     [item['name'] for item in channels]),
+]
+answers = pagejs.page(['visible_fan_channels'], [
+    'visible_fan_channels(%s, "name", %s, %s).map(x => x.name)' %
+    (json.dumps(items), json.dumps(state), json.dumps(found))
+    for _, items, state, found, _ in cases
+])
+for (label, _, _, _, expected), answer in zip(cases, answers):
+    check(label, answer == expected, answer)
+
 
 def sensor(name, kind, celsius, label=''):
     return {'name': name, 'kind': kind, 'label': label or name, 'group': '', 'celsius': celsius}

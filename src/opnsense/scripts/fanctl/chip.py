@@ -97,9 +97,8 @@ import subprocess
 
 HELPER = '/usr/local/opnsense/scripts/fanctl/fanctl-io'
 
-# fanctl-io never blocks: it takes a non-blocking lock, does a handful of port
-# accesses and exits. The timeout is here for the case the helper is not the
-# program we think it is.
+# fanctl-io takes a non-blocking lock and exits after bounded port operations.
+# W83627DHG duty verification includes a short settling delay.
 TIMEOUT = 10
 
 # The chip's channel order, as ncthwm(4) names it. Index 0 is channel 1:
@@ -128,6 +127,7 @@ CODES = {
     8: ('readback', 'the chip did not read back what was written to it'),
     9: ('busy', 'another fanctl-io holds the hardware-monitor window'),
     10: ('internal', 'the helper failed for a reason it could not classify'),
+    11: ('unsupported', 'this operation is not supported on this chip'),
 }
 
 
@@ -167,7 +167,7 @@ class ReadbackFailed(ChipError):
 def _classify(code, message, command):
     if code in (2, 3):
         return Unavailable(code, message, command)
-    if code in (4, 5, 6, 7):
+    if code in (4, 5, 6, 7, 11):
         return Refused(code, message, command)
     if code == 9:
         return Busy(code, message, command)
@@ -200,8 +200,7 @@ class Chip(object):
         try:
             proc = subprocess.run(argv, capture_output=True, text=True, timeout=TIMEOUT)
         except subprocess.TimeoutExpired:
-            # The helper does not loop or sleep, so this is not slowness - it
-            # is the wrong program at that path.
+            # Even with bounded duty verification this is not normal.
             raise ChipError(10, '%s did not exit within %ds' % (self.helper, TIMEOUT),
                             ' '.join(argv[1:]))
         except OSError as exc:
@@ -325,6 +324,10 @@ class Chip(object):
         return self._run('temp')
 
     # -- writing ----------------------------------------------------------
+
+    def set_output_mode(self, channel, mode):
+        """Select the electrical output type, preserving the helper's original state."""
+        return self._run('mode', int(channel), mode)
 
     def set_duty(self, channel, percent):
         """Hold one channel at a fixed duty, 1..100.

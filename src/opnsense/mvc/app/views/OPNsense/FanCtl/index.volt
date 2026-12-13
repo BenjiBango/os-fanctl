@@ -71,7 +71,7 @@
             'fingerprint': "{{ lang._('The chip is the one the table describes') }}",
             'permission': "{{ lang._('This model may be controlled') }}",
             'baseline': "{{ lang._('The original settings have been captured') }}",
-            'floor': "{{ lang._('Every fan to be driven has a measured floor') }}",
+            'floor': "{{ lang._('Every fan to be driven has an accepted floor') }}",
             'tach': "{{ lang._('Every fan to be driven is turning') }}",
             'sensors': "{{ lang._('Every temperature needed is being read') }}"
         };
@@ -486,7 +486,7 @@
                (2026-10-30: the one card showed the faster of the two and "and 1 more") - and a
                count, under the first, of the channels that report none, which on the reference
                appliance is four of five, and is not four stopped fans. */
-            const fans = $.isArray(state_doc.fans) ? state_doc.fans : [];
+            const fans = visible_fan_channels(state_doc.fans, 'channel', state_doc, probe_doc);
             const turning = [];
             const quiet = [];
             fans.forEach(function (fan) {
@@ -984,7 +984,11 @@
                the helper own record. The contract line reports one date for the whole daemon
                baseline; this is a different book kept by a different writer, and both are shown
                without either being reconciled to the other here. */
-            const channels = $.isArray(found.channels) ? found.channels : [];
+            const raw_channels = Array.isArray(found.channels) ? found.channels : [];
+            const visible = visible_fan_channels(raw_channels, 'name', probe_doc, probe_doc);
+            const channels = raw_channels.filter(function (channel) {
+                return channel.saved || visible.indexOf(channel) !== -1;
+            });
             /* not for tachometers read through a CPLD: there is no setting of theirs to keep */
             if (channels.length && found.source !== 'cpld') {
                 const $saved = $('<div/>');
@@ -1001,9 +1005,7 @@
             if (found.detail) {
                 $body.append(hw_wide(help_note(String(found.detail))));
             }
-            /* Channel 1 is the only channel on this family with an output-type bit, and a DC
-               channel drives its fan by voltage: a duty on it does not mean what a duty on a
-               PWM channel means. Said where somebody is about to measure a floor on it. */
+            /* A DC channel drives its fan by voltage: its duty and floor are not PWM values. */
             if (String(found.channel1_output || '') === 'dc') {
                 $body.append(hw_wide(note(
                     "{{ lang._('Channel 1 is set to DC output, which drives its fan by voltage rather than by a pulse width. A duty on that channel does not mean the same thing as a duty on a PWM channel, and a floor measured on it is a voltage floor.') }}",
@@ -1205,7 +1207,7 @@
             const $body = $('#workbench-body').empty();
             const running = state_doc && is_object(state_doc.service) && state_doc.service.running;
             const chip = (probe_doc && is_object(probe_doc.chip)) ? probe_doc.chip : null;
-            const channels = (chip && $.isArray(chip.channels)) ? chip.channels : [];
+            const channels = visible_fan_channels(chip && chip.channels, 'name', probe_doc, probe_doc);
             const floors = (probe_doc && is_object(probe_doc.floors)) ? probe_doc.floors : {};
 
             /* A board that drives its fans itself has no duty for a floor to be measured on; what
@@ -1217,7 +1219,7 @@
             }
 
             $body.append(hw_wide(help_note(
-                "{{ lang._('A floor is the lowest duty at which a fan that is already turning keeps turning, measured on this machine, plus one step. It is not the duty at which a stopped fan starts - that is higher on every fan ever made, and measuring it would mean stopping a fan on a firewall that is in service. Nothing is driven below a floor, and nothing is driven at all on a channel whose floor has never been measured.') }}"
+                "{{ lang._('A measured floor is one step above a duty at which a turning fan kept turning. An owner-selected floor is not a measurement. Neither establishes the duty needed to start a stopped fan. Except at fixed 100%, each driven channel needs a measured or owner-selected floor.') }}"
             )));
             if (running) {
                 $body.append(hw_wide($('<div/>')
@@ -1245,6 +1247,10 @@
                    the two instruments on the right */
                 const $head = $('<div class="fc-bench-head"/>')
                     .append(tech(name).addClass('fc-strong'))
+                    .append($('<span/>').text(channel.label ? ' ' + String(channel.label) : ''))
+                    .append(' ')
+                    .append(tech(channel.output_type === 'dc' ? 'DC'
+                        : channel.output_type === 'pwm' ? 'PWM' : ''))
                     .append(' ')
                     .append(tech(number_or_dash(channel.tach, ' rpm')))
                     .append(' ')
@@ -1278,7 +1284,7 @@
                        cannot produce a measurement at all - only a few seconds of writing to a
                        header nobody knows anything about. */
                     $panel.append(note(
-                        "{{ lang._('This channel reports no turning fan, so there is nothing here to measure and nothing to drive.') }}"
+                        "{{ lang._('This channel reports no turning fan, so it cannot be used for a floor measurement or normal fan control.') }}"
                     ));
                     add_row();
                     return;
@@ -1302,6 +1308,12 @@
                     .append($('<i class="fa fa-fw fa-flask"/>'))
                     .append(' ')
                     .append($('<span/>').text("{{ lang._('Measure the floor at this duty') }}")));
+                /* AI-generated: Calibration button for fan channel */
+                $controls.append($('<button type="button" class="btn btn-info fc-calibrate"/>')
+                    .attr('data-channel', name)
+                    .append($('<i class="fa fa-fw fa-tachometer"/>'))
+                    .append(' ')
+                    .append($('<span/>').text("{{ lang._('Calibrate this channel') }}")));
                 $panel.append($controls);
 
                 $panel.append(help_note(
@@ -1711,7 +1723,7 @@
                     }
                 }
             } else {
-                const fans = (state_doc || {}).fans || [];
+                const fans = visible_fan_channels((state_doc || {}).fans, 'channel', state_doc, probe_doc);
                 for (let i = 0; i < fans.length; i++) {
                     if (fans[i].channel !== name) {
                         continue;
@@ -1754,7 +1766,7 @@
                     return sensors[i].label || name;
                 }
             }
-            const fans = (state_doc || {}).fans || [];
+            const fans = visible_fan_channels((state_doc || {}).fans, 'channel', state_doc, probe_doc);
             for (let i = 0; i < fans.length; i++) {
                 if (fans[i].channel === name && fans[i].label && fans[i].label !== 'unknown') {
                     return fans[i].label;
@@ -1971,7 +1983,7 @@
             }
 
             /* ---------------------------------------------------------------- fans */
-            const fans = (state_doc && $.isArray(state_doc.fans)) ? state_doc.fans : [];
+            const fans = visible_fan_channels(state_doc && state_doc.fans, 'channel', state_doc, probe_doc);
             const turning = fans.filter(function (fan) {
                 return String(fan.state) === 'turning';
             }).length;
@@ -2240,6 +2252,22 @@
             }
         }
 
+        function visible_fan_channels(channels, field, document, probe) {
+            if (!Array.isArray(channels)) {
+                return [];
+            }
+            const model = document && document.machine && document.machine.model;
+            const probe_model = probe && probe.machine && probe.machine.model;
+            const visible = probe && probe.table && probe.table.visible_channels;
+            if (!model || model !== probe_model || !probe.fingerprint || !probe.fingerprint.ok
+                    || !Array.isArray(visible)) {
+                return channels;
+            }
+            return channels.filter(function (channel) {
+                return visible.indexOf(channel[field]) !== -1;
+            });
+        }
+
         function reload_trend(done) {
             ajaxGet('/api/fanctl/service/trend', {}, function (data) {
                 trend_doc = is_object(data) ? data : null;
@@ -2275,6 +2303,8 @@
         function reload_probe(done) {
             ajaxGet('/api/fanctl/service/probe', {}, function (data) {
                 probe_doc = is_object(data) ? data : null;
+                draw_vitals();
+                draw_rows();
                 draw_chip();
                 draw_model();
                 draw_curve_why();
@@ -2340,6 +2370,40 @@
                     if (yes) {
                         hold_request('test', channel, duty, "{{ lang._('Floor measurement') }}",
                             "{{ lang._('The fan kept turning at this duty. The floor is now one step above it.') }}");
+                    }
+                }
+            });
+        });
+
+        /* AI-generated: Calibration button click handler */
+        $('#workbench-body').on('click', '.fc-calibrate', function () {
+            const channel = $(this).attr('data-channel');
+            /* Calibrate spins this channel up from 0-100% and saves the data */
+            BootstrapDialog.confirm({
+                title: "Calibrate this channel",
+                message: "This will spin channel " + String(channel) + " from 0% to 100% in 10% steps. The calibration data will be saved to /var/db/fanctl/calibration.yaml. The fan will be left at 100% duty after calibration.",
+                type: BootstrapDialog.TYPE_INFO,
+                closable: true,
+                btnCancelLabel: "{{ lang._('Cancel') }}",
+                btnOKLabel: "{{ lang._('Calibrate') }}",
+                btnOKClass: 'btn-info',
+                callback: function (yes) {
+                    if (yes) {
+                        $('#OPNsenseStdWaitDialog').modal('show');
+                        // Call fanctl-io calibrate command directly
+                        $.post('/api/fanctl/service/run', {command: 'calibrate', channel: channel}, function (data) {
+                            $('#OPNsenseStdWaitDialog').modal('hide');
+                            const ok = data && data.status === 'ok';
+                            let text = ok ? "Calibration complete." : "Calibration failed.";
+                            if (ok && data.calibration_file) {
+                                text += ' Data saved to ' + data.calibration_file;
+                            }
+                            show_message(
+                                ok ? BootstrapDialog.TYPE_SUCCESS : BootstrapDialog.TYPE_WARNING,
+                                "Calibration", text + failure_text(data)
+                            );
+                            reload_state();
+                        });
                     }
                 }
             });
@@ -2448,7 +2512,7 @@
             }
             if (measured !== null && isFinite(floor) && measured > floor) {
                 $note.append(note(
-                    "{{ lang._('A floor measured on this hardware is higher than the one set here ({measured}%), and the higher of the two is what is used.') }}"
+                    "{{ lang._('A channel floor is higher than the one set here ({measured}%), and the higher of the two is what is used.') }}"
                         .replace('{measured}', String(measured))));
             }
         }
@@ -2549,7 +2613,7 @@
                 return;
             }
             const chip = is_object(probe_doc.chip) ? probe_doc.chip : {};
-            const channels = $.isArray(chip.channels) ? chip.channels : [];
+            const channels = visible_fan_channels(chip.channels, 'name', probe_doc, probe_doc);
             channels.forEach(function (channel) {
                 const name = String(channel.name || '');
                 if (name === '' || channel.tach === null || Number(channel.tach) < 200) {
