@@ -23,6 +23,8 @@ maintained by [BenjiBango](https://github.com/BenjiBango/os-fanctl) for XG330 Re
   <a href="#what-it-does"><img alt="one sample of every sensor and fan costs 1.4 ms, and the whole record is bounded at 503 KiB - measured here" src="https://img.shields.io/badge/record-1.4%20ms%20a%20sample%2C%20503%20KiB%20at%20most-brightgreen.svg?style=flat-square"></a>
 </p>
 
+Upstream project's [OpenSSF Best Practices status](https://www.bestpractices.dev/projects/17959).
+
 # Fan Control for OPNsense - XG330 Rev 1 Fork
 
 This is a fork of os-fanctl, maintained by [BenjiBango](https://github.com/BenjiBango/os-fanctl),
